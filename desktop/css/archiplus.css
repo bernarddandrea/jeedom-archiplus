@@ -1,0 +1,136 @@
+[class*="col-"] {
+  position: relative;
+  padding-left: 0.05em !important;
+  padding-right: 0em !important;
+}
+
+/* Réduit la taille de la police pour toutes les cellules de données */
+.tabulator .tabulator-cell {
+  font-size: 11px;
+  /* Remplacez 12px par la taille désirée */
+}
+
+/* Optionnel : Réduit aussi la taille pour les en-têtes de colonnes */
+.tabulator .tabulator-header .tabulator-header-filer .tabulator-col {
+  font-size: 11px;
+  /* Ajustez au besoin */
+}
+
+.tabulator .tabulator-header-filter {
+  padding-left: 0.05em !important;
+  padding-right: 0em !important;
+}
+
+.tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-title {
+  white-space: normal !important;
+  /* Permet le retour à la ligne */
+  text-overflow: clip;
+  /* Empêche l'affichage des points de suspension si le texte est coupé */
+}
+
+.cell-updated {
+  /* Couleur de fond jaune clair pour indiquer la modification */
+  background-color: #6ccfd6 !important;
+  /* Bordure ou texte en gras si vous le souhaitez */
+  font-weight: bold;
+}
+
+input[type="checkbox"] {
+  position: relative;
+  margin: 0 0rem 0 0;
+  cursor: pointer;
+  min-height: 0px !important;
+  vertical-align: middle;
+}
+
+.tabulator-row .tabulator-cell.tabulator-row-header {
+  border-bottom: 0px solid #aaa;
+}
+
+/* Style simple pour le compteur dans le footer */
+#selected-row-count-container {
+  padding: 5px 10px;
+  text-align: right;
+  font-weight: bold;
+  background-color: #f0f0f0;
+  border-top: 1px solid #ccc;
+}
+
+#selected-row-count {
+  color: #007bff;
+  /* Couleur pour le nombre */
+}
+
+/* style pour le selecteur de fichiers */
+#file-input {
+  display: inline-block;
+}
+
+#display-area {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 10px;
+  /* Ajoute un petit espace entre les deux éléments */
+  line-height: normal;
+  /* S'assure que la hauteur de ligne n'interfère pas */
+}
+
+#result {
+  margin-top: 18px;
+  border: 1px solid #ccc;
+  padding: 12px;
+  min-height: 60px;
+}
+
+.file {
+  margin: 8px 0;
+}
+
+.error {
+  color: #b00020;
+  font-weight: bold;
+}
+
+.ok {
+  color: #0a7;
+  font-weight: bold;
+}
+
+button {
+  margin-left: 8px;
+}
+
+
+.btn-home {
+  background-color: #0033CC;
+   color: white !important;
+}
+
+.btn-export {
+  background-color: #DC143C;
+  color: white !important;
+}
+
+.btn-sort {
+  background-color: #CC8800;
+  color: white !important;
+}
+.btn-filter {
+  background-color: #660099;
+  color: white !important;
+}
+
+.btn-arrow {
+  background-color: #006633;
+  color: white !important;
+}
+
+.btn-log {
+  background-color: #008080;
+  color: white !important;
+}
+
+.btn-vue {
+  background-color: #FF007F;
+  color: white !important;
+}
