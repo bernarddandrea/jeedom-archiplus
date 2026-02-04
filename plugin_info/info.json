@@ -1,0 +1,22 @@
+{
+	"id" : "archiplus",
+	"name" : "archiplus",
+	"description" : "Plugin archiplus",
+	"licence" : "AGPL",
+	"author" : "bernard.dandrea",
+	"require" : "4.4",
+	"user" : "admin",
+	"category" : "monitoring",
+	"hasDependency" : false,
+	"hasOwnDeamon" : false,
+	"maxDependancyInstallTime" : 0,
+	"changelog" : "https://bernard-dandrea.github.io/documentation/jeedom-archiplus/doc/#language#/changelog",
+	"documentation" : "https://bernard-dandrea.github.io/documentation/jeedom-archiplus/doc/#language#/index",
+	"changelog_beta" : "https://bernard-dandrea.github.io/documentation/jeedom-archiplus/doc/#language#/changelog_beta",
+	"documentation_beta" : "https://bernard-dandrea.github.io/documentation/jeedom-archiplus/doc/#language#/index_beta",
+	"link" : {
+		"forum":"https://community.jeedom.com/tag/plugin-archiplus"
+	},
+	"language" : ["fr_FR","en_US","de_DE","sp_SP","ru_RU","id_ID","it_IT"],
+	"compatibility" : ["miniplus","smart","rpi","docker","diy","mobile","v4"]
+}
