@@ -162,9 +162,10 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                     $round = 2;
 
                 log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Parametres', __FILE__)   . ': historyArchiveTime --> ' . $historyArchiveTime . ' heure(s)  - historyArchiveTimeLimit --> ' . str_replace(':i:', '_i_', $historyArchiveTimeLimit) . ' - archiveDatetime --> ' . $archiveDatetime);
-                log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .   __('Parametres', __FILE__)  . ': historyPurge --> ' . $cmd->getConfiguration('historyPurge', config::byKey('historyPurge')) . ' - historyArchiveTimeLimit --> ' . str_replace(':i:', '_i_', $historyArchiveTimeLimit) .  ' - archiveDatetime --> ' . $archiveDatetime . ' - purgeTime --> ' .  $purgeTime);
+                log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .   __('Parametres', __FILE__)  . ': historyPurge --> ' . $cmd->getConfiguration('historyPurge', config::byKey('historyPurge')) . ' - historyArchiveTimeLimit --> ' . str_replace(':i:', '_i_', $historyArchiveTimeLimit) .  ' - archiveDatetime --> ' . $archiveDatetime . ' - purgeTime --> ' .  $purgeTime . ' - Round --> ' . $round);
                 if ($JEEDOM_INTERNAL_CONFIG['cmd']['type']['info']['subtype'][$cmd->getSubType()]['isHistorized']['canBeSmooth'])
-                    log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .   __('Parametres', __FILE__)  .  ': historizeMode --> ' .  $cmd->getConfiguration('historizeMode', 'avg')  . ($cmd->getConfiguration('historizeMode', 'avg') == 'none' ? '' : ' - historyArchivePackage --> ' . $historyArchivePackage . ' ' . __('minutes', __FILE__)   . ' - Round --> ' . $round));
+                    log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .   __('Parametres', __FILE__)  .  ': historizeMode --> ' .  $cmd->getConfiguration('historizeMode', 'avg')  . ($cmd->getConfiguration('historizeMode', 'avg') == 'none' ? '' : ' - historyArchivePackage --> ' . $historyArchivePackage . ' ' . __('minutes', __FILE__)));
+
 
                 // ======================================
                 // SUPPRESSION DES VALEURS NULLES
@@ -234,10 +235,13 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                     ORDER BY `datetime` ASC';
                     $history = DB::Prepare($sql, $values, DB::FETCH_TYPE_ALL, PDO::FETCH_CLASS, __CLASS__);
                     $countHistory = count($history);
+
                     if ($countHistory > 0) {
-                        if ($cmd->getConfiguration('historizeMode', 'avg') == 'none') {
+                        if ($cmd->getConfiguration('historizeMode', 'avg') == 'none') {  // pas de lissage (valeur numerique)
                             for ($i = 0; $i < $countHistory; $i++) {
                                 $history[$i]->setTableName('historyArch');
+                                if (is_numeric($history[$i]->getValue()))
+                                    $history[$i]->setValue(round($history[$i]->getValue(), $round));
                                 $history[$i]->save();
                             }
                         } else { // élimine les valeurs qui se répétent
@@ -245,11 +249,16 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                                 for ($i = 1; $i < $countHistory; $i++) {
                                     if ($history[$i]->getValue() != $history[$i - 1]->getValue()) {
                                         $history[$i]->setTableName('historyArch');
+                                        if (is_numeric($history[$i]->getValue()))
+                                            $history[$i]->setValue(round($history[$i]->getValue(), $round));
                                         $history[$i]->save();
                                     }
                                 }
                             }
+                            // sauvegarde dans tous les cas la premiere entree
                             $history[0]->setTableName('historyArch');
+                            if (is_numeric($history[$i]->getValue()))
+                                $history[$i]->setValue(round($history[$i]->getValue(), $round));
                             $history[0]->save();
                         }
                     }
@@ -794,7 +803,7 @@ order by object_name,eqLogic_name,cmd_name,datetime desc
             }
             $cron_archiplus->save();
         } else {
-            log::add('archiplus', 'debug', __('Désactivation du cron de archiplus', __FILE__) );
+            log::add('archiplus', 'debug', __('Désactivation du cron de archiplus', __FILE__));
             if (is_object($cron_archiplus)) {
                 $cron_archiplus->remove();
             }
