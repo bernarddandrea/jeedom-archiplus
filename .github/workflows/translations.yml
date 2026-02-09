@@ -23,7 +23,7 @@ jobs:
 
       # 3️⃣ Lancement du plugin de traduction
       - name: Traduction automatique
-        uses: Mips2648/plugins-translations@v3
+        uses: bernard-dandrea/plugins-translations@v3
         with:
           deepl_api_key: ${{ secrets.DEEPL_API_KEY }}
           include_empty_translation: false
