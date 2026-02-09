@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/02/02 18:39:31
+// Last Modified : 2026/02/09 11:27:45
 
 /* This file is part of Jeedom.
 *
@@ -70,7 +70,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
 <a class="btn btn-success btn-xs pull-right" id="bt_import_apply"><i class="fas fa-check"></i> {{Importer}}</a>
 <a class="btn btn-success btn-xs pull-right" id="bt_change_cmd_id"><i class="fas fa-check"></i> {{Changer commande}}</a>
 
-<a class="btn-home btn-xs pull-right" id="bt_archiplus"><i class="fas fa-home" title="{{Retour à la configuration du plugin archiplus}}"></i>{{}} </a>
+<a class="btn-home btn-xs pull-right" id="bt_archiplus"><i class="fas fa-home" title='{{Retour à la configuration du plugin archiplus}}'></i>{{}} </a>
 
 
 <a class="btn-export btn-xs pull-right" id="bt_import_export"><i class="fas fa-file-export"></i>{{Export}} </a>
@@ -104,19 +104,19 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
   ?>
 
   var subType_list = {
-    "": "{{Tous}}",
-    "numeric": "{{Numérique}}",
-    "string": "{{Autre}}",
-    "binary": "{{Binaire}}",
+    "": '{{Tous}}',
+    "numeric": '{{Numérique}}',
+    "string": '{{Autre}}',
+    "binary": '{{Binaire}}',
     "undefined": ""
   }
 
   var historySmooth_list = {
-    "": "{{}}",
-    "-1": "{{Aucun}}",
-    "60": "{{1 min}}",
-    "300": "{{5 min}}",
-    "600": "{{10 min}}"
+    "": '{{}}',
+    "-1": '{{Aucun}}',
+    "60": '{{1 min}}',
+    "300": '{{5 min}}',
+    "600": '{{10 min}}'
   }
 
 
@@ -187,7 +187,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
   let tableInitialized = false;
   var table_import = new Tabulator("#table_archiImport", {
 
-    placeholder: "{{Veuillez charger le fichier contenant les données historique à importer}}<br>{{(Sélecteur de fichier au dessus du tableau à gauche)}}",
+    placeholder: '{{Veuillez charger le fichier contenant les données historique à importer}}'+'<br>' + '{{(Sélecteur de fichier au dessus du tableau à gauche)}}' ,
 
     height: document.documentElement.clientHeight - table_import_Y - 10, // document.documentElement.clientHeight - table_import_Y - 10,
     selectableRows: true, //make rows selectable
@@ -264,7 +264,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
         hozAlign: "left"
       },
       {
-        title: "objet",
+        title: '{{objet}}',
         field: "object_name",
         widthGrow: 1,
         headerFilter: "input",
@@ -272,7 +272,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
       },
 
       {
-        title: "{{Equipement}}",
+        title: '{{Equipement}}',
         field: "eqLogic_name",
         widthGrow: 4,
         headerHozAlign: "left",
@@ -280,14 +280,14 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
         hozAlign: "left"
       },
       {
-        title: "Commande",
+        title: '{{Commande}}',
         field: "cmd_name",
         widthGrow: 4,
         headerFilter: "input",
         hozAlign: "left",
       },
       {
-        title: "Type",
+        title: '{{Type}}',
         field: "subType",
         width: 80,
         hozAlign: "center",
@@ -298,7 +298,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
         formatter: "lookup",
         formatterParams: subType_list,
       }, {
-        title: "Hist",
+        title: '{{Hist}}',
         field: "IsHistorized",
         width: 50,
         hozAlign: "center",
@@ -317,7 +317,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
       },
 
       {
-        title: "Rep",
+        title: '{{Rep}}',
         field: "repeatEventManagement",
         width: 50,
         hozAlign: "center",
@@ -332,7 +332,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
         }
       },
       {
-        title: "Limiter",
+        title: '{{Limiter}}',
         hozAlign: "center",
         field: "history__smooth",
         width: 50,
@@ -342,7 +342,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
 
 
       {
-        title: "{{datetime}}",
+        title: 'datetime',
         field: "datetime",
         width: 200,
         headerHozAlign: "left",
@@ -384,7 +384,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
         }
       },
       {
-        title: "reason",
+        title: '{{raison}}',
         field: "reason",
         widthGrow: 4,
         headerFilter: "input",
@@ -498,7 +498,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
     var logfile = 'archiplus';
     jeeDialog.dialog({
       id: 'jee_modal2',
-      title: "{{Log}}",
+      title: '{{Log}}',
       contentUrl: 'index.php?v=d&modal=log.display&log=' + logfile
     })
   });
