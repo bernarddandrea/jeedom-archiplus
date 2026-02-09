@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/01/19 09:04:33
+// Last Modified : 2026/02/09 08:34:12
 
 /* This file is part of Jeedom.
 *
@@ -77,10 +77,10 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
 
   var subType_list = {
     "": "{{Tous}}",
-    "numeric": "{{Numérique}}",
-    "string": "{{Autre}}",
-    "binary": "{{Binaire}}",
-    "undefined": ""
+    "numeric": '{{Numérique}}',
+    "string": '{{Autre}}',
+    "binary": '{{Binaire}}',
+    "undefined": ''
   }
 </script>
 
@@ -113,7 +113,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
 
   //define row context menu contents
   var rowMenu = [{
-    label: "{{Données historique}}",
+    label: '{{Données historique}}',
     action: function(e, row) {
       var rowData = row.getData();
 
@@ -202,7 +202,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
         }
       },
       {
-        title: "plugin",
+        title: 'plugin',
         field: "plugin",
         width: 80,
         headerFilter: "list",
@@ -212,7 +212,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
         hozAlign: "left"
       },
       {
-        title: "objet",
+        title: '{{objet}}',
         field: "object_name",
         widthGrow: 1,
         headerFilter: "list",
@@ -223,7 +223,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
       },
 
       {
-        title: "{{Equipement}}",
+        title: '{{Equipement}}',
         field: "eqLogic_name",
         widthGrow: 4,
         headerHozAlign: "left",
@@ -231,14 +231,14 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
         hozAlign: "left"
       },
       {
-        title: "Commande",
+        title: '{{Commande}}',
         field: "cmd_name",
         widthGrow: 4,
         headerFilter: "input",
         hozAlign: "left",
       },
       {
-        title: "Type",
+        title: '{{Type}}',
         field: "subType",
         width: 80,
         hozAlign: "center",
@@ -306,7 +306,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
         }
       },
       {
-        title: "De",
+        title: '{{De}}',
         hozAlign: "right",
         field: "history_oldest",
         mutator: differenceEnJours,
@@ -317,7 +317,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
         width: 30
       },
       {
-        title: "A",
+        title: '{{A}}',
         hozAlign: "right",
         field: "history_newest",
         mutator: differenceEnJours,
