@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/02/02 18:40:27
+// Last Modified : 2026/02/09 11:17:49
 
 /* This file is part of Jeedom.
 *
@@ -138,7 +138,7 @@ if (!isConnect()) {
   };
 
   var rowMenuData = [{
-      label: "{{Modifier la valeur}}",
+      label: '{{Modifier la valeur}}',
       action: function(e, cell) {
         let row = cell.getRow();
         var rowData = row.getData();
@@ -210,7 +210,7 @@ if (!isConnect()) {
       }
     },
     {
-      label: "{{Supprimer la ligne}}",
+      label: '{{Supprimer la ligne}}',
       action: function(e, cell) {
         let row = cell.getRow();
         var rowData = row.getData();
@@ -354,7 +354,7 @@ if (!isConnect()) {
       },
 
       {
-        title: "{{Equipement}}",
+        title: '{{Equipement}}',
         field: "eqLogic_name",
         widthGrow: 4,
         headerHozAlign: "left",
@@ -362,14 +362,14 @@ if (!isConnect()) {
         hozAlign: "left"
       },
       {
-        title: "Commande",
+        title: '{{Commande}}',
         field: "cmd_name",
         widthGrow: 4,
         headerFilter: "input",
         hozAlign: "left",
       },
       {
-        title: "Type",
+        title: '{{Type}}',
         field: "subType",
         width: 80,
         hozAlign: "center",
@@ -381,7 +381,7 @@ if (!isConnect()) {
         formatterParams: subType_list
       },
       {
-        title: "{{datetime}}",
+        title: 'datetime',
         field: "datetime",
         width: 200,
         headerHozAlign: "left",
@@ -399,7 +399,7 @@ if (!isConnect()) {
         hozAlign: "left"
       },
       {
-        title: "{{Arch}}",
+        title: 'Arch',
         field: "arch",
         width: 60,
         hozAlign: "center",
@@ -585,7 +585,7 @@ if (!isConnect()) {
     var logfile = 'archiplus';
     jeeDialog.dialog({
       id: 'jee_modal2',
-      title: "{{Log}}",
+      title: '{{Log}}',
       contentUrl: 'index.php?v=d&modal=log.display&log=' + logfile
     })
   });
