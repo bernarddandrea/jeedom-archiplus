@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/02/09 11:17:49
+// Last Modified : 2026/02/09 18:17:32
 
 /* This file is part of Jeedom.
 *
@@ -346,7 +346,7 @@ if (!isConnect()) {
         hozAlign: "left"
       },
       {
-        title: "objet",
+        title: '{{objet}}',
         field: "object_name",
         widthGrow: 1,
         headerFilter: "input",
