@@ -9,10 +9,12 @@
     },
     "plugins\/archiplus\/desktop\/modal\/archiData.php": {
         "401 - Accès non autorisé": "401 - Unauthorized access",
+        "Commande": "Command",
         "Equipement": "Equipment",
         "Log": "Log",
         "Reset": "Reset",
-        "Supprimer": "Delete"
+        "Supprimer": "Delete",
+        "Type": "Kind"
     },
     "plugins\/archiplus\/desktop\/php\/archiImport.php": {
         "1 min": "1 minute",
@@ -22,13 +24,15 @@
         "Aucun": "None",
         "Autre": "Other",
         "Binaire": "Binary",
+        "Commande": "Command",
         "Commande non trouvée": "Command not found",
         "Equipement": "Equipment",
         "Importer": "Import",
         "Log": "Log",
         "Numérique": "Numeric",
         "Reset": "Reset",
-        "Tous": "All"
+        "Tous": "All",
+        "Type": "Kind"
     },
     "plugins\/archiplus\/desktop\/php\/archiMonitor.php": {
         "1 an": "1 year",
@@ -51,10 +55,12 @@
         "Autre": "Other",
         "Barre": "Bar",
         "Binaire": "Binary",
+        "Commande": "Command",
         "Configuration": "Configuration",
         "Configuration de la commande": "Command setup",
         "Durée avant retour d'état": "Duration before status return",
         "Défaut": "Default",
+        "Délai": "Delay",
         "Equipement": "Equipment",
         "Escalier": "Steps",
         "Groupement": "Group",
@@ -65,6 +71,7 @@
         "Il est conseillé de vider l\\'historique de la commande": "It is recommended to empty the command history",
         "Jamais": "Never",
         "Ligne": "Line",
+        "Lissage": "Smoothing",
         "Log": "Log",
         "Maximum": "Maximum",
         "Maximum par année": "Maximum per year",
@@ -86,6 +93,7 @@
         "Moyenne par mois": "Monthly average",
         "Moyenne par semaine": "Weekly average",
         "Numérique": "Numeric",
+        "Purge": "Purge ",
         "Reset": "Reset",
         "Somme par année": "Sum per year",
         "Somme par heure": "Sum per hour",
@@ -106,13 +114,17 @@
     },
     "plugins\/archiplus\/desktop\/php\/archiRestore.php": {
         "401 - Accès non autorisé": "401 - Unauthorized access",
+        "A": "At",
         "Autre": "Other",
         "Binaire": "Binary",
+        "Commande": "Command",
+        "De": "From",
         "Equipement": "Equipment",
         "Log": "Log",
         "Numérique": "Numeric",
         "Reset": "Reset",
-        "Tous": "All"
+        "Tous": "All",
+        "Type": "Kind"
     },
     "plugins\/archiplus\/desktop\/php\/archiplus.php": {
         "401 - Accès non autorisé": "401 - Unauthorized access",
