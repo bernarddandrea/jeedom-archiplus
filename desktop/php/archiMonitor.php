@@ -1,5 +1,5 @@
 <?php
-// Last Modified : 2026/02/09 11:41:11
+// Last Modified : 2026/02/09 18:08:48
 
 /* This file is part of Jeedom.
 *
@@ -24,12 +24,10 @@ if (!isConnect('admin')) {
 
 <?php
 
-
 sendVarToJS('ExportFormat', config::byKey('ExportFormat', 'xlsx'));
 
-
-
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
+
 $cmds = archiplus::all_history_cmds();
 $data = 'var tableData = [';
 $count = 0;
@@ -80,7 +78,7 @@ foreach ($cmds as $cmd) {
 
 $data .= '];';
 $plugins = archiplus::all_plugins();
-$plugins_data = 'var plugins_list = {"" : "Tous"';
+$plugins_data = "var plugins_list = {'':'{{Tous}}'";
 foreach ($plugins as $plugin) {
   $plugins_data .= ',"' . $plugin['plugin_name'] . '" : "' . $plugin['plugin_name'] . '"';
 }
@@ -105,7 +103,7 @@ $objects_data .= '};';
 <a class="btn btn-success btn-xs pull-right" id="bt_monitor_Apply"><i class="fas fa-check"></i> {{Valider}}</a>
 <a class="btn btn-success btn-xs pull-right" id="bt_monitor_Stat"><i class="fas fa-sync"></i> {{Stats}}</a>
 
-<a class="btn-home btn-xs pull-right" id="bt_archiplus"><i class="fas fa-home" title='{{Retour à la configuration du plugin archiplus}}'></i>{{}} </a>
+<a class="btn-home btn-xs pull-right" id="bt_archiplus"><i class="fas fa-home" title='{{Retour à la configuration du plugin archiplus}}'></i></a>
 
 <a class="btn-export btn-xs pull-right" id="bt_monitor_Export"><i class="fas fa-file-export"></i>{{Export}} </a>
 <a class="btn-export btn-xs pull-right" id="bt_monitor_archiData"><i class="fas fa-file-export"></i>{{Data}} </a>
@@ -165,7 +163,6 @@ $objects_data .= '};';
     "00:00:00": '{{le dernier jour}}'
   }
 
-
   var historizeMode_list = {
     "": "",
     "avg": '{{Moyenne}}',
@@ -176,7 +173,7 @@ $objects_data .= '};';
 
 
   var historizeMode_header_list = {
-    "": "Tous",
+    "": '{{Tous}}',
     "avg": '{{Moyenne}}',
     "min": '{{Minimum}}',
     "max": '{{Maximum}}',
@@ -229,7 +226,7 @@ $objects_data .= '};';
   ]
 
   var historySmooth_list = {
-    "-1": '{{}}',
+    "-1": '',
     "60": '{{1 min}}',
     "300": '{{5 min}}',
     "600": '{{10 min}}'
@@ -264,12 +261,11 @@ $objects_data .= '};';
   }
 
   var graphType_header_list = {
-    "": "Tous",
+    "": '{{Tous}}',
     "line": '{{Ligne}}',
     "area": '{{Aire}}',
     "column": '{{Barre}}'
   }
-
 
   var groupingType_list = {
     "": '{{Aucun groupement}}',
@@ -295,7 +291,6 @@ $objects_data .= '};';
     "high::year": '{{Maximum par année}}'
   }
 
-
   var groupingType_header_list = {
     "": '{{Tous}}',
     "sum::hour": '{{Somme par heure}}',
@@ -320,7 +315,6 @@ $objects_data .= '};';
     "high::year": '{{Maximum par année}}'
   }
 
-
   var formatter_numeric = function(cell, formatterParams, onRender) {
     const rowData = cell.getRow().getData();
     if (rowData.subType == 'numeric') {
@@ -337,7 +331,6 @@ $objects_data .= '};';
     }
     return true;
   }
-
 
   var formatter_historyArchiveTime = function(cell, formatterParams, onRender) {
     var rowData = cell.getRow().getData();
@@ -388,7 +381,6 @@ $objects_data .= '};';
     });
 
     return container;
-
 
   };
 
@@ -800,7 +792,7 @@ $objects_data .= '};';
             updateStats(rowData.cmd_id)
             jeedomUtils.showAlert({
               attachTo: jeeDialog.get('#cmdConfigureHistory', 'dialog'),
-              message: '{{Archivage effectué (vous pouvez vérifier l exécution dans la log}}',
+              message: '{{Archivage effectué (vous pouvez vérifier l\'exécution dans la log}}',
               level: 'success'
             })
           },
@@ -811,7 +803,6 @@ $objects_data .= '};';
         domUtils.ajax(paramsAJAX);
       }
     },
-
 
     {
       label: '{{Copier historyArch vers history}}',
@@ -828,7 +819,7 @@ $objects_data .= '};';
             updateStats(rowData.cmd_id)
             jeedomUtils.showAlert({
               attachTo: jeeDialog.get('#cmdConfigureHistory', 'dialog'),
-              message: '{{Copie de historyArch vers history effectuée (vous pouvez vérifier l exécution dans la log}}',
+              message: '{{Copie de historyArch vers history effectuée (vous pouvez vérifier l\'exécution dans la log}}',
               level: 'success'
             })
           },
@@ -1149,7 +1140,7 @@ $objects_data .= '};';
             }
           },
           {
-            title: "Uniq",
+            title: '{{Uniq}}',
             field: "historyArchNoDuplicate",
             width: 50,
             hozAlign: "center",
@@ -1242,9 +1233,8 @@ $objects_data .= '};';
             }
           },
           {
-            title: "Pond",
+            title: '{{Pond}}',
             field: "SmoothTemporal",
-
             headerTooltip: '{{Pondérer le calcul en fonction du temps passé sur chaque valeur}}',
             width: 50,
             hozAlign: "center",
@@ -1278,7 +1268,7 @@ $objects_data .= '};';
             }
           },
           {
-            title: "Pack.",
+            title: '{{Pack.}}',
             field: "historyArchivePackage",
             width: 50,
             hozAlign: "center",
@@ -1302,7 +1292,7 @@ $objects_data .= '};';
           },
 
           {
-            title: "Rep",
+            title: '{{Rep}}',
             field: "repeatEventManagement",
             width: 50,
             hozAlign: "center",
@@ -1352,7 +1342,7 @@ $objects_data .= '};';
           },
 
           {
-            title: "Limiter",
+            title: '{{Limiter}}',
             hozAlign: "center",
             field: "history__smooth",
             width: 50,
@@ -1599,8 +1589,6 @@ $objects_data .= '};';
               currentValue = currentValue == '1' ? '0' : '1'
               cell.setValue(currentValue);
             },
-
-
             mutatorData: function(value, data, type, mutatorParams) {
               data.graphStep_last = value;
               return value;
@@ -1681,7 +1669,7 @@ $objects_data .= '};';
             headerFilterLiveFilter: false
           },
           {
-            title: "Age",
+            title: '{{Age}}',
             hozAlign: "right",
             field: "history_oldest",
             mutator: differenceEnJours,
@@ -1914,7 +1902,7 @@ $objects_data .= '};';
     const texteDuBouton = document.getElementById('bt_monitor_FilterText');
     if (this.classList.contains('all')) {
       this.classList.remove('all');
-      texteDuBouton.textContent = '{{Tout}}';
+      texteDuBouton.textContent = '{{Tous}}';
       table_monitor.setFilter(initialFilter);
     } else {
       this.classList.add('all');

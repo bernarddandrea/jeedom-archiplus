@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/02/09 09:46:11
+// Last Modified : 2026/02/09 18:16:10
 
 /* This file is part of Jeedom.
 *
@@ -40,7 +40,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
 
 <a class="btn btn-success btn-xs pull-right" id="bt_restore_archiData"><i class="fas fa-check"></i> {{Export history/Arch}}</a>
 
-<a class="btn-home btn-xs pull-right" id="bt_archiplus"><i class="fas fa-home" title='{{Retour à la configuration du plugin archiplus}}'></i>{{}} </a>
+<a class="btn-home btn-xs pull-right" id="bt_archiplus"><i class="fas fa-home" title='{{Retour à la configuration du plugin archiplus}}'></i></a>
 
 <a class="btn-export btn-xs pull-right" id="bt_restore_export"><i class="fas fa-file-export"></i>{{Export}} </a>
 <a class="btn-export btn-xs pull-right" id="bt_restore_Data"><i class="fas fa-file-export"></i>{{Data}} </a>
@@ -503,7 +503,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
     const endIndex = text.indexOf(endMarker, startIndex);
 
     if (startIndex === -1 || endIndex === -1) {
-      throw new Error("Bloc SQL introuvable entre les marqueurs. " + startMarker);
+      throw new Error('{{Bloc SQL introuvable entre les marqueurs. }}' + startMarker);
     }
 
 

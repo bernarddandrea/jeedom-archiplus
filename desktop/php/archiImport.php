@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/02/09 11:27:45
+// Last Modified : 2026/02/09 18:11:06
 
 /* This file is part of Jeedom.
 *
@@ -70,7 +70,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
 <a class="btn btn-success btn-xs pull-right" id="bt_import_apply"><i class="fas fa-check"></i> {{Importer}}</a>
 <a class="btn btn-success btn-xs pull-right" id="bt_change_cmd_id"><i class="fas fa-check"></i> {{Changer commande}}</a>
 
-<a class="btn-home btn-xs pull-right" id="bt_archiplus"><i class="fas fa-home" title='{{Retour à la configuration du plugin archiplus}}'></i>{{}} </a>
+<a class="btn-home btn-xs pull-right" id="bt_archiplus"><i class="fas fa-home" title='{{Retour à la configuration du plugin archiplus}}'></i></a>
 
 
 <a class="btn-export btn-xs pull-right" id="bt_import_export"><i class="fas fa-file-export"></i>{{Export}} </a>
@@ -112,7 +112,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
   }
 
   var historySmooth_list = {
-    "": '{{}}',
+    "": '',
     "-1": '{{Aucun}}',
     "60": '{{1 min}}',
     "300": '{{5 min}}',
