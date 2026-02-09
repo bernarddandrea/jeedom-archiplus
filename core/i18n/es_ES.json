@@ -9,10 +9,12 @@
     },
     "plugins\/archiplus\/desktop\/modal\/archiData.php": {
         "401 - Accès non autorisé": "401 - Acceso no autorizado",
+        "Commande": "Ordenado",
         "Equipement": "Dispositivos",
         "Log": "Registro",
         "Reset": "Reiniciar",
-        "Supprimer": "Eliminar"
+        "Supprimer": "Eliminar",
+        "Type": "Tipo"
     },
     "plugins\/archiplus\/desktop\/php\/archiImport.php": {
         "1 min": "1 minuto",
@@ -22,13 +24,15 @@
         "Aucun": "Ninguno",
         "Autre": "Otro",
         "Binaire": "Binario",
+        "Commande": "Ordenado",
         "Commande non trouvée": "Comando no encontrado",
         "Equipement": "Dispositivos",
         "Importer": "Importar",
         "Log": "Registro",
         "Numérique": "Digital",
         "Reset": "Reiniciar",
-        "Tous": "Todos"
+        "Tous": "Todos",
+        "Type": "Tipo"
     },
     "plugins\/archiplus\/desktop\/php\/archiMonitor.php": {
         "1 an": "1 año",
@@ -51,10 +55,12 @@
         "Autre": "Otro",
         "Barre": "Barra",
         "Binaire": "Binario",
+        "Commande": "Ordenado",
         "Configuration": "Configuración ",
         "Configuration de la commande": "Configuración del comando",
         "Durée avant retour d'état": "Duración antes de la devolución del estado",
         "Défaut": "Por defecto",
+        "Délai": "Plazo",
         "Equipement": "Dispositivos",
         "Escalier": "Escalera",
         "Groupement": "Agrupar",
@@ -65,6 +71,7 @@
         "Il est conseillé de vider l\\'historique de la commande": "Es aconsejable vaciar el histórico del comando",
         "Jamais": "Nunca",
         "Ligne": "Línea",
+        "Lissage": "Suavizado",
         "Log": "Registro",
         "Maximum": "Máximo",
         "Maximum par année": "Máximo por año",
@@ -86,6 +93,7 @@
         "Moyenne par mois": "Promedio por mes",
         "Moyenne par semaine": "Promedio por semana",
         "Numérique": "Digital",
+        "Purge": "Purga",
         "Reset": "Reiniciar",
         "Somme par année": "Suma al año",
         "Somme par heure": "Suma por hora",
@@ -106,13 +114,17 @@
     },
     "plugins\/archiplus\/desktop\/php\/archiRestore.php": {
         "401 - Accès non autorisé": "401 - Acceso no autorizado",
+        "A": "PARA",
         "Autre": "Otro",
         "Binaire": "Binario",
+        "Commande": "Ordenado",
+        "De": "De",
         "Equipement": "Dispositivos",
         "Log": "Registro",
         "Numérique": "Digital",
         "Reset": "Reiniciar",
-        "Tous": "Todos"
+        "Tous": "Todos",
+        "Type": "Tipo"
     },
     "plugins\/archiplus\/desktop\/php\/archiplus.php": {
         "401 - Accès non autorisé": "401 - Acceso no autorizado",
