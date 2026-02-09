@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/02/09 08:34:12
+// Last Modified : 2026/02/09 09:46:11
 
 /* This file is part of Jeedom.
 *
@@ -40,7 +40,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
 
 <a class="btn btn-success btn-xs pull-right" id="bt_restore_archiData"><i class="fas fa-check"></i> {{Export history/Arch}}</a>
 
-<a class="btn-home btn-xs pull-right" id="bt_archiplus"><i class="fas fa-home" title="{{Retour à la configuration du plugin archiplus}}"></i>{{}} </a>
+<a class="btn-home btn-xs pull-right" id="bt_archiplus"><i class="fas fa-home" title='{{Retour à la configuration du plugin archiplus}}'></i>{{}} </a>
 
 <a class="btn-export btn-xs pull-right" id="bt_restore_export"><i class="fas fa-file-export"></i>{{Export}} </a>
 <a class="btn-export btn-xs pull-right" id="bt_restore_Data"><i class="fas fa-file-export"></i>{{Data}} </a>
@@ -76,7 +76,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
   var objects_list = {};
 
   var subType_list = {
-    "": "{{Tous}}",
+    "": '{{Tous}}',
     "numeric": '{{Numérique}}',
     "string": '{{Autre}}',
     "binary": '{{Binaire}}',
@@ -105,7 +105,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
       id: 'jee_modal',
       width: '1200px',
       height: '500 px',
-      title: "{{Données historique}}",
+      title: '{{Données historique}}',
       contentUrl: 'index.php?v=d&plugin=archiplus&modal=archiData&source=archive'
     })
 
@@ -130,7 +130,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
   var tableInitialized = false;
   var table_restore = new Tabulator("#table_archiImport", {
 
-    placeholder: "{{Veuillez indiquer le fichier de sauvegarde utilisé pour restorer l'historique}}<br>{{(Sélecteur de fichier au dessus du tableau à gauche)}}",
+    placeholder: '{{Veuillez indiquer le fichier de sauvegarde utilisé pour restorer l\'historique}}'+'<br>' + '{{(Sélecteur de fichier au dessus du tableau à gauche)}}' ,
 
     height: document.documentElement.clientHeight - table_restore_Y - 10, // document.documentElement.clientHeight - table_restore_Y - 10,
     selectableRows: true,
@@ -436,7 +436,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
     var logfile = 'archiplus';
     jeeDialog.dialog({
       id: 'jee_modal2',
-      title: "{{Log}}",
+      title: '{{Log}}',
       contentUrl: 'index.php?v=d&modal=log.display&log=' + logfile
     })
   });
@@ -673,17 +673,17 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
   // On encapsule tout dans une fonction async
   async function handleFile(file) {
     try {
-      display_message("{{Ouverture de l'archive}}")
+      display_message('{{Ouverture de l\'archive}}')
       const buffer = await file.arrayBuffer();
 
-      display_message("{{Décompression GZIP}}")
+      display_message('{{Décompression GZIP}}')
       const tarBytes = fflate.gunzipSync(new Uint8Array(buffer));
 
-      display_message("{{Extraction de DB_backup.sql}}")
+      display_message('{{Extraction de DB_backup.sql}}')
       const files = parseTar(tarBytes);
 
       if (!files.length) {
-        display_message("{{DB_backup.sql introuvable}}")
+        display_message('{{DB_backup.sql introuvable}}')
         return;
       }
 
@@ -691,7 +691,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
 
       var sqlblob = ''
 
-      display_message("{{Suppression des tables}}")
+      display_message('{{Suppression des tables}}')
       var sqlBlock = 'PRAGMA foreign_keys = OFF;\n'
       // sqlblob += sqlBlock;
       try {
@@ -723,7 +723,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
         await execSql(sqlBlock)
       } catch (e) {}
 
-      display_message("{{Création des tables}}")
+      display_message('{{Création des tables}}')
       sqlBlock = cleanMySqlToSqlite(extractSqlBlock(fileExtracted.data, "DROP TABLE IF EXISTS `" + "object" + "`;", "ENGINE="));
       // sqlblob += sqlBlock;
       try {
@@ -750,7 +750,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
         await execSql(sqlBlock)
       } catch (e) {}
 
-      display_message("{{Chargement de la table objet}}")
+      display_message('{{Chargement de la table objet}}')
       sqlBlock = cleanMySqlToSqlite(extractSqlBlock(fileExtracted.data, "/*!40000 ALTER TABLE `" + "object" + "` DISABLE KEYS */;", "/*!40000 ALTER TABLE `" + "object" + "` ENABLE KEYS */;"));
       // sqlblob += sqlBlock;
       try {
@@ -759,7 +759,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
       try {
         await ConsoleCount('object')
       } catch (e) {}
-      display_message("{{Chargement de la table eqLogic}}")
+      display_message('{{Chargement de la table eqLogic}}')
       sqlBlock = cleanMySqlToSqlite(extractSqlBlock(fileExtracted.data, "/*!40000 ALTER TABLE `" + "eqLogic" + "` DISABLE KEYS */;", "/*!40000 ALTER TABLE `" + "eqLogic" + "` ENABLE KEYS */;"));
       // sqlblob += sqlBlock;
       try {
@@ -768,7 +768,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
       try {
         await ConsoleCount('eqLogic')
       } catch (e) {}
-      display_message("{{Chargement de la table cmd}}")
+      display_message('{{Chargement de la table cmd}}')
       sqlBlock = cleanMySqlToSqlite(extractSqlBlock(fileExtracted.data, "/*!40000 ALTER TABLE `" + "cmd" + "` DISABLE KEYS */;", "/*!40000 ALTER TABLE `" + "cmd" + "` ENABLE KEYS */;"));
       // sqlblob += sqlBlock;
       try {
@@ -777,7 +777,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
       try {
         await ConsoleCount('cmd')
       } catch (e) {}
-      display_message("{{Chargement de la table history}}")
+      display_message('{{Chargement de la table history}}')
       sqlBlock = cleanMySqlToSqlite(extractSqlBlock(fileExtracted.data, "/*!40000 ALTER TABLE `" + "history" + "` DISABLE KEYS */;", "/*!40000 ALTER TABLE `" + "history" + "` ENABLE KEYS */;"));
       // sqlblob += sqlBlock;
       try {
@@ -786,7 +786,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
       try {
         await ConsoleCount('history')
       } catch (e) {}
-      display_message("{{Chargement de la table historyArch}}")
+      display_message('{{Chargement de la table historyArch}}')
       sqlBlock = cleanMySqlToSqlite(extractSqlBlock(fileExtracted.data, "/*!40000 ALTER TABLE `" + "historyArch" + "` DISABLE KEYS */;", "/*!40000 ALTER TABLE `" + "historyArch" + "` ENABLE KEYS */;"));
       // sqlblob += sqlBlock;
       try {
@@ -804,7 +804,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
         saveAs(blob, "archive_sql_" + formaterDateActuelle() + ".sql");
       }
 
-      display_message("{{Préparation de l'affichage des données chargées}}")
+      display_message('{{Préparation de l\'affichage des données chargées}}')
 
       var sql = ''
       sql = "select cmd_id as cmd_id, eqLogic.eqType_name as plugin, object.name as object_name, eqLogic.name as eqLogic_name, cmd.name as cmd_name, cmd.subType as subType,sum(hist.history_count) as history_count, sum(hist.historyArch_count) as historyArch_count, sum(hist.historyAll_count) as historyAll_count, min(hist.oldest) as history_oldest, max(hist.newest) as history_newest "
@@ -834,7 +834,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
       var plugins_list
       try {
         plugins_list = execSql2List(sql, {
-          "": "{{Tous}}"
+          "": '{{Tous}}'
         })
       } catch (e) {}
 
@@ -856,7 +856,7 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
       var objects_list
       try {
         objects_list = execSql2List(sql, {
-          "": "{{Tous}}"
+          "": '{{Tous}}'
         })
       } catch (e) {}
 
@@ -873,16 +873,16 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
           values: subType_list
         }
       });
-      display_message("{{Données extraites}}")
+      display_message('{{Données extraites}}')
 
       table_restore.setData(tableData)
 
 
-      display_message("{{Chargement de l'archive terminé}}")
+      display_message('{{Chargement de l\'archive terminé}}')
 
     } catch (err) {
       console.error(err);
-      display_message("{{Erreur lors du chargement}}: " + err.message)
+      display_message('{{Erreur lors du chargement}}' + ' ' + err.message)
     }
   }
 
