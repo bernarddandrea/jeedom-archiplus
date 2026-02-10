@@ -23,7 +23,7 @@ jobs:
 
       # 3️⃣ Lancement du plugin de traduction
       - name: Traduction automatique
-        uses: bernard-dandrea/plugins-translations
+        uses: bernard-dandrea/plugins-translations@v4
         with:
           include_empty_translation: false
           target_languages: "en_US,es_ES,de_DE,it_IT,pt_PT"
