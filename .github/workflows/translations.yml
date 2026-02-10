@@ -25,7 +25,6 @@ jobs:
       - name: Traduction automatique
         uses: Mips2648/plugins-translations@v3
         with:
-          deepl_api_key: ${{ secrets.DEEPL_API_KEY }}
           include_empty_translation: false
           target_languages: "en_US,es_ES,de_DE,it_IT,pt_PT"
           debug: true
