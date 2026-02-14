@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/02/09 18:17:32
+// Last Modified : 2026/02/14 11:52:02
 
 /* This file is part of Jeedom.
 *
@@ -512,8 +512,8 @@ if (!isConnect()) {
     var selectedRows = table_data.getSelectedRows();
     if (count(selectedRows) == 0) {
       jeeDialog.alert({
-        title: '{{Suppression}}',
-        message: '{{Veuillez sélectionner les lignes à supprimer}}',
+        title: '{{Data}}',
+        message: '{{Aucune ligne sélectionnée}}',
         callback: function(result) {}
       });
       return

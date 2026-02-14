@@ -1,5 +1,5 @@
 <?php
-// Last Modified : 2026/02/09 18:08:48
+// Last Modified : 2026/02/14 11:54:44
 
 /* This file is part of Jeedom.
 *
@@ -641,7 +641,7 @@ $objects_data .= '};';
         jeeDialog.prompt({
             placeholder: 'yyyy-mm-dd hh:mm:ss',
             value: '-1',
-            message: '{{Veuillez indiquer la date (Y-m-d H:m:s) avant laquelle il faut supprimer l\'historique de}}'+ ' <span style="font-weight: bold ;"> #' + rowData.HumanName + '# ?</span><br>(' + '{{Laisser -1 pour tout supprimer}}'+')'
+            message: '{{Veuillez indiquer la date (Y-m-d H:m:s) avant laquelle il faut supprimer l\'historique de}}' + ' <span style="font-weight: bold ;"> #' + rowData.HumanName + '# ?</span><br>(' + '{{Laisser -1 pour tout supprimer}}' + ')'
           },
           function(result) {
             if (result === null)
@@ -1450,7 +1450,7 @@ $objects_data .= '};';
             headerFilter: "input",
             visible: false,
             hozAlign: "left",
-            headerTooltip: '{{Valeur retour d'état}}',
+            headerTooltip: '{{Valeur retour d\'état}}',
             editor: "input",
             mutatorData: function(value, data, type, mutatorParams) {
               data.returnState_last = value;
@@ -1465,7 +1465,7 @@ $objects_data .= '};';
             headerFilter: "input",
             visible: false,
             hozAlign: "left",
-            headerTooltip: '{{Durée avant retour d'état}}',
+            headerTooltip: '{{Durée avant retour d\'état}}',
             editor: "input",
             mutatorData: function(value, data, type, mutatorParams) {
               data.returnStateTime_last = value;
@@ -1996,7 +1996,14 @@ $objects_data .= '};';
     event.preventDefault();
 
     var selectedRows = table_monitor.getSelectedRows();
-    if (selectedRows.length == 0) return
+    if (selectedRows.length == 0) {
+      jeeDialog.alert({
+        title: '{{Monitor}}',
+        message: '{{Aucune ligne sélectionnée}}',
+        callback: function(result) {}
+      });
+      return
+    }
 
     var cmd_ids = ''
     selectedRows.forEach(function(row) {
@@ -2112,7 +2119,16 @@ $objects_data .= '};';
       }
       return condition
     });
-    if (count(rowsFound) == 0) return
+    if (count(rowsFound) == 0) {
+      jeeDialog.alert({
+        title: '{{Monitor}}',
+        message: '{{Aucune ligne modifiée}}',
+        callback: function(result) {}
+      });
+      return
+    }
+
+
     var cmds = []
     rowsFound.forEach(function(row) {
       var rowData = row.getData();
