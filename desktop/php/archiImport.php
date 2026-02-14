@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/02/09 18:11:06
+// Last Modified : 2026/02/14 11:45:27
 
 /* This file is part of Jeedom.
 *
@@ -667,7 +667,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
     if (count(selectedRows) == 0) {
       jeeDialog.alert({
         title: '{{Import}}',
-        message: '{{Veuillez sélectionner les lignes à importer}}',
+        message: '{{Aucune ligne sélectionnée}}',
         callback: function(result) {}
       });
       return
@@ -741,7 +741,7 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
     if (count(selectedRows) == 0) {
       jeeDialog.alert({
         title: '{{Import}}',
-        message: '{{Veuillez sélectionner les lignes à traiter}}',
+        message: '{{Aucune ligne sélectionnée}}',
         callback: function(result) {}
       });
       return

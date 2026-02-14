@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/02/09 18:16:10
+// Last Modified : 2026/02/14 11:49:52
 
 /* This file is part of Jeedom.
 *
@@ -997,7 +997,14 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
     event.preventDefault();
 
     var selectedRows = table_restore.getSelectedRows();
-    if (selectedRows.length == 0) return
+    if (count(selectedRows) == 0) {
+      jeeDialog.alert({
+        title: '{{Restore}}',
+        message: '{{Aucune ligne sélectionnée}}',
+        callback: function(result) {}
+      });
+      return
+    }
 
     var cmd_ids = ''
     selectedRows.forEach(function(row) {
@@ -1016,7 +1023,15 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
     event.preventDefault();
 
     var selectedRows = table_restore.getSelectedRows();
-    if (selectedRows.length == 0) return
+    if (selectedRows.length == 0) {
+      jeeDialog.alert({
+        title: '{{Restore}}',
+        message: '{{Aucune ligne sélectionnée}}',
+        callback: function(result) {}
+      });
+      return
+    }
+
 
     var cmd_ids = ''
     selectedRows.forEach(function(row) {
