@@ -195,7 +195,7 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                     $sql = 'DELETE FROM history WHERE cmd_id=:cmd_id AND `datetime` < :datetime';
                     DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
                     $history_deleted = row_count();
-                    log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Purge l historique jusque', __FILE__)   . ' ' . $purgeTime . __('Suppression', __FILE__)  . ' historyArch: ' . $historyArch_deleted   . ' history: ' . $history_deleted);
+                    log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Purge l historique jusque', __FILE__)   . ' ' . $purgeTime . ' ' . __('Suppression', __FILE__)    . ' history: ' . $history_deleted . ' historyArch: ' . $historyArch_deleted );
                 } else {
                     log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Pas de purge définie', __FILE__));
                 }
@@ -256,10 +256,11 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                                 }
                             }
                             // sauvegarde dans tous les cas la premiere entree
-                            $history[0]->setTableName('historyArch');
+                            $i=0;
+                            $history[$i]->setTableName('historyArch');
                             if (is_numeric($history[$i]->getValue()))
                                 $history[$i]->setValue(round($history[$i]->getValue(), $round));
-                            $history[0]->save();
+                            $history[$i]->save();
                         }
                     }
                 } else {
