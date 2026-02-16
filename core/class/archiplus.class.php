@@ -156,7 +156,6 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                         $purgeTime = $archiveDatetime;
                 }
 
-                //  $round = (is_numeric($cmd->getConfiguration('historizeRound'))) ? $cmd->getConfiguration('historizeRound') : 2;
                 $round = $cmd->getConfiguration('historizeArchRound', $cmd->getConfiguration('historizeRound', ''));
                 if (!is_numeric($round))
                     $round = 2;
@@ -165,7 +164,6 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                 log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .   __('Parametres', __FILE__)  . ': historyPurge --> ' . $cmd->getConfiguration('historyPurge', config::byKey('historyPurge')) . ' - historyArchiveTimeLimit --> ' . str_replace(':i:', '_i_', $historyArchiveTimeLimit) .  ' - archiveDatetime --> ' . $archiveDatetime . ' - purgeTime --> ' .  $purgeTime . ' - Round --> ' . $round);
                 if ($JEEDOM_INTERNAL_CONFIG['cmd']['type']['info']['subtype'][$cmd->getSubType()]['isHistorized']['canBeSmooth'])
                     log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .   __('Parametres', __FILE__)  .  ': historizeMode --> ' .  $cmd->getConfiguration('historizeMode', 'avg')  . ($cmd->getConfiguration('historizeMode', 'avg') == 'none' ? '' : ' - historyArchivePackage --> ' . $historyArchivePackage . ' ' . __('minutes', __FILE__)));
-
 
                 // ======================================
                 // SUPPRESSION DES VALEURS NULLES
@@ -195,7 +193,7 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                     $sql = 'DELETE FROM history WHERE cmd_id=:cmd_id AND `datetime` < :datetime';
                     DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
                     $history_deleted = row_count();
-                    log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Purge l historique jusque', __FILE__)   . ' ' . $purgeTime . ' ' . __('Suppression', __FILE__)    . ' history: ' . $history_deleted . ' historyArch: ' . $historyArch_deleted );
+                    log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Purge l historique jusque', __FILE__)   . ' ' . $purgeTime . ' ' . __('Suppression', __FILE__)    . ' history: ' . $history_deleted . ' historyArch: ' . $historyArch_deleted);
                 } else {
                     log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Pas de purge définie', __FILE__));
                 }
@@ -221,7 +219,6 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                     // PAS DE LISSAGE
                     // --------------
                     log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Pas de lissage : transfert de history vers historyArch jusqu au ', __FILE__)  . ' ' . $archiveDatetime);
-
 
                     $values = array(
                         'cmd_id' => $cmd_id,
@@ -256,7 +253,7 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                                 }
                             }
                             // sauvegarde dans tous les cas la premiere entree
-                            $i=0;
+                            $i = 0;
                             $history[$i]->setTableName('historyArch');
                             if (is_numeric($history[$i]->getValue()))
                                 $history[$i]->setValue(round($history[$i]->getValue(), $round));
@@ -284,7 +281,6 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                         // Lissage standard de jeedom
                         // --------------------------
 
-                        // modification de la requete SQL pour arrondir le résultat
                         $sql = "SET time_zone = '+00:00';"; // on doit se caler sur la date UTC pour éviter les décalages dus aux fuseaux horaires et date été/hiver
                         $sql .= 'REPLACE INTO historyArch(cmd_id,`datetime`,value) 
                     SELECT cmd_id,FROM_UNIXTIME((UNIX_TIMESTAMP(`datetime`) DIV :archivePackage ' . ') * :archivePackage),' . ' round(' . $mode . '(value),' . $round . ') as value
@@ -422,7 +418,7 @@ WHERE h.value = check_table.prev_value and h.cmd_id=:cmd_id
 
         $dataStore = new archiplusdataStore();
         $sql = "
-select cmd.id as cmd_id, sum(hist.history_count) as history_count , sum(hist.historyArch_count) as historyArch_count,sum(hist.historyAll_count) as historyAll_count,min(hist.history_oldest) as history_oldest,now() as history_stat_date from (
+select cmd.id as cmd_id, sum(hist.history_count) as history_count , sum(hist.historyArch_count) as historyArch_count,sum(hist.historyAll_count) as historyAll_count,min(hist.history_oldest) as history_oldest,UTC_TIMESTAMP() as history_stat_date from (
 SELECT cmd_id,count(*) as history_count, 0 as historyArch_count,count(*) as historyAll_count,min(datetime) as history_oldest from history group by cmd_id
 union
 SELECT cmd_id,0 as history_count, count(*) as historyArch_count,count(*) as historyAll_count,min(datetime) as history_oldest from historyArch group by cmd_id) as hist 
@@ -459,7 +455,8 @@ group by cmd.id
         $fuseau_horaire_courant = date_default_timezone_get();
         foreach ($result as $stat) {
             $cmd_id = $stat['cmd_id'];
-
+            // on est obligé de passer par la date UTC, car suivant le contexte, on recupere dans now() la date UTC ou la date locale
+            $stat['history_stat_date'] = getLocalDateTime($stat['history_stat_date'], $fuseau_horaire_courant);
             if ($stat['historyAll_count'] > 0)
                 if ($_log)
                     log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .  'stats : history_count ' .  $stat['history_count'] . ' - historyArch_count ' .  $stat['historyArch_count'] . ' - historyAll_count ' .  $stat['historyAll_count'] . ' - oldest ' .  $stat['history_oldest'] . ' - date ' .  $stat['history_stat_date'], $fuseau_horaire_courant);
@@ -941,4 +938,10 @@ function decouperChaineObjetsJson(string $chaine_json): array
     }
 
     return $elements_json;
+}
+function getLocalDateTime(string $utcDate, string $timezone): string
+{
+    $date = new DateTime($utcDate, new DateTimeZone('UTC'));
+    $date->setTimezone(new DateTimeZone($timezone));
+    return $date->format('Y/m/d H:i:s');
 }
