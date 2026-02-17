@@ -177,23 +177,27 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                 $sql .= ' and cmd_id=:cmd_id';
                 DB::Prepare($sql, $values);
 
-                archiplus::history_stats($cmd_id); //met à jour les stats avant le processus complet d'archivage
+                $stat = archiplus::history_stats($cmd_id); //met à jour les stats avant le processus complet d'archivage
 
                 // =================================================================
                 // PURGE DES ENTREES DANS history et historyArch JUSQUE $purgeTime
                 // =================================================================
                 if ($purgeTime !== false) {
-                    $values = array(
-                        'cmd_id' => $cmd->getId(),
-                        'datetime' => $purgeTime,
-                    );
-                    $sql = 'DELETE FROM historyArch WHERE cmd_id=:cmd_id AND `datetime` < :datetime';
-                    DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
-                    $historyArch_deleted = row_count();
-                    $sql = 'DELETE FROM history WHERE cmd_id=:cmd_id AND `datetime` < :datetime';
-                    DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
-                    $history_deleted = row_count();
-                    log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Purge l historique jusque', __FILE__)   . ' ' . $purgeTime . ' ' . __('Suppression', __FILE__)    . ' history: ' . $history_deleted . ' historyArch: ' . $historyArch_deleted);
+                    if (!isset($stat[0]['historyAll_count']) || $stat[0]['historyAll_count'] == 0) {
+                        log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Pas d\'historique à purger', __FILE__));
+                    } else {
+                        $values = array(
+                            'cmd_id' => $cmd->getId(),
+                            'datetime' => $purgeTime,
+                        );
+                        $sql = 'DELETE FROM historyArch WHERE cmd_id=:cmd_id AND `datetime` < :datetime';
+                        DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
+                        $historyArch_deleted = row_count();
+                        $sql = 'DELETE FROM history WHERE cmd_id=:cmd_id AND `datetime` < :datetime';
+                        DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
+                        $history_deleted = row_count();
+                        log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Purge l historique jusque', __FILE__)   . ' ' . $purgeTime . ' ' . __('Suppression', __FILE__)    . ' history: ' . $history_deleted . ' historyArch: ' . $historyArch_deleted);
+                    }
                 } else {
                     log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Pas de purge définie', __FILE__));
                 }
@@ -209,6 +213,7 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                             log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Ajout d\'une entrée dans l\'historique pour', __FILE__) . ' ' . $cmd->getHumanName() . ' : '  . $cmd->execCmd() . '  - '  . $cmd->getValueDate());
                         }
                     }
+                    log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Pas d\'historique à traiter', __FILE__));
                     continue;
                 }
                 // ===============================================================
@@ -409,6 +414,10 @@ WHERE h.value = check_table.prev_value and h.cmd_id=:cmd_id
                 log::add('archiplus', 'error', __('Erreur lors de l\'archivage des historiques :', __FILE__) .  '  => ' . $e->getMessage());
             }
         }
+
+        log::add('archiplus', 'info', '-');
+        log::add('archiplus', 'info', (($_cmd_id != '') ? '- ' . $_cmd_id . ' - ' : '') . __('Fin de archiplus::archive', __FILE__));
+
     }
 
     public static function history_stats($_cmd_id = '', $_onlyHistorized = false, $_onlyInfo = true, $_log = true)
