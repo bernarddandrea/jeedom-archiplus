@@ -1,7 +1,14 @@
 {
 	"id": "archiplus",
 	"name": "archiplus",
-	"description": "Plugin archiplus",
+	"description": {
+		"fr_FR": "Plugin archiplus",
+		"en_US": "Archiplus plugin",
+		"es_ES": "Complemento archiplus",
+		"de_DE": "Archiplus-Plugin",
+		"it_IT": "Plugin archiplus",
+		"pt_PT": "Plugin archiplus"
+	},
 	"licence": "AGPL",
 	"author": "bernard.dandrea",
 	"require": "4.4",
