@@ -41,7 +41,7 @@ class archiplus extends history
         log::add('archiplus', 'info', (($_cmd_id != '') ? '- ' . $_cmd_id . ' - ' : '') . __('Parametres généraux:', __FILE__)  . ' historyPurge --> ' . config::byKey('historyPurge')  . ' - historyArchiveTime --> ' . config::byKey('historyArchiveTime') . ' heure(s) - historyArchiveTimeLimit --> ' . config::byKey('historyArchiveTimeLimit', 'archiplus', 'H:i:s')  . '- historyArchivePackage  --> ' . config::byKey('historyArchivePackage') . ' heure(s)');
 
         // =====================================================================================================================================================================
-        // extrait toutes les commandes info, + toutes les commandes qui ont un historique même les type action et celles qui ne sont pas définies dans la base de données
+        // extrait toutes les commandes INFO + toutes les commandes qui ont un historique même les type action et celles qui ne sont pas définies dans la base de données
         // =====================================================================================================================================================================
         $sql = "
 select  distinct hist.cmd_id from (
@@ -67,7 +67,7 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                 $cmd_id = $hist_cmd['cmd_id'];
 
                 // vérifie que la commande existe (il est possible qu'elle n'existe pas si un historique a été chargé avec un mauvais id de commande)
-                // on conserve cependant l'historique
+                // on conserve l'historique selon le parametre Delete_Orpheans
                 $cmd = cmd::byId($cmd_id);
                 if (!$cmd) {
                     log::add('archiplus', 'warning', '- ' . $cmd_id . ' - ' . __('Commande non trouvée', __FILE__));
@@ -88,11 +88,7 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                 // ou si la commande est passée de historisée à non historisée
                 // ==================================================================================================
                 $stat = archiplus::history_stats($cmd_id, false, false, false);
-                $hist_count = 0;
-                if (isset($stat[0]['historyAll_count']))
-                    $hist_count = $stat[0]['historyAll_count'];
-
-                if ($hist_count > 0) {
+                if (isset($stat[0]['historyAll_count']) && $stat[0]['historyAll_count'] > 0) {
                     if ($cmd->getType() != 'info' || $cmd->getIsHistorized() != 1) {
                         log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .  $cmd->getHumanName() . ' - ' .  __('Suppression de l historique car commande non historisée ou type différent de action', __FILE__));
                         $values = array(
@@ -103,7 +99,6 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                         $sql = 'DELETE FROM historyArch WHERE cmd_id=:cmd_id';
                         DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
                         archiplus::history_stats($cmd_id);
-                        continue;
                     }
                 }
 
@@ -417,7 +412,6 @@ WHERE h.value = check_table.prev_value and h.cmd_id=:cmd_id
 
         log::add('archiplus', 'info', '-');
         log::add('archiplus', 'info', (($_cmd_id != '') ? '- ' . $_cmd_id . ' - ' : '') . __('Fin de archiplus::archive', __FILE__));
-
     }
 
     public static function history_stats($_cmd_id = '', $_onlyHistorized = false, $_onlyInfo = true, $_log = true)
