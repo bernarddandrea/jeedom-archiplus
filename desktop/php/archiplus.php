@@ -1,4 +1,7 @@
 <?php
+
+// Last Modified : 2026/02/22 18:27:46
+
 if (!isConnect('admin')) {
 	throw new Exception('{{401 - Accès non autorisé}}');
 }
