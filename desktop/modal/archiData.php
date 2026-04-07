@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/02/14 11:52:02
+// Last Modified : 2026/04/07 08:31:23
 
 /* This file is part of Jeedom.
 *
@@ -451,24 +451,24 @@ if (!isConnect()) {
     table_data.recalc();
   });
 
-  var lastRow_data = null;
-  table_data.on("rowClick", function(e, row) {
-    let rows = table_data.getRows();
 
-    if (e.shiftKey && lastRow_data) {
-      let start = rows.indexOf(lastRow_data);
-      let end = rows.indexOf(row);
-      if (start > end)[start, end] = [end, start];
-      for (let i = start; i <= end; i++) {
-        rows[i].select();
+  var startRow = null;
+  table_data.on("rowClick", function(e, row) {
+    if (e.ctrlKey || e.metaKey) {  
+      if (startRow == null) {
+        startRow = row
+      } else {
+        var rows = table_data.getRows("active");
+        var start = rows.indexOf(startRow);
+        var end = rows.indexOf(row);
+        if (start > end)[start, end] = [end, start];
+        for (let i = start; i <= end; i++) {
+          rows[i].select();
+        }
+        startRow = null;
       }
-      lastRow_data = null;
-    } else if (e.ctrlKey || e.metaKey) {
-      row.toggleSelect();
-    } else {
-      row.select();
-    }
-    lastRow_data = row;
+    } else
+      startRow = null;
   });
 
   document.getElementById('bt_data_sort').addEventListener('click', function(event) {
