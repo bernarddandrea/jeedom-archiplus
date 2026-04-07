@@ -111,6 +111,11 @@ button {
   color: white !important;
 }
 
+.btn-import {
+  background-color: #494496;
+  color: white !important;
+}
+
 .btn-sort {
   background-color: #CC8800;
   color: white !important;

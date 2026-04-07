@@ -1,5 +1,5 @@
 <?php
-// Last Modified : 2026/02/14 11:54:44
+// Last Modified : 2026/04/07 08:23:40
 
 /* This file is part of Jeedom.
 *
@@ -77,6 +77,7 @@ foreach ($cmds as $cmd) {
 }
 
 $data .= '];';
+
 $plugins = archiplus::all_plugins();
 $plugins_data = "var plugins_list = {'':'{{Tous}}'";
 foreach ($plugins as $plugin) {
@@ -102,6 +103,8 @@ $objects_data .= '};';
 
 <a class="btn btn-success btn-xs pull-right" id="bt_monitor_Apply"><i class="fas fa-check"></i> {{Valider}}</a>
 <a class="btn btn-success btn-xs pull-right" id="bt_monitor_Stat"><i class="fas fa-sync"></i> {{Stats}}</a>
+<a class="btn-import btn-xs pull-right" id="bt_monitor_Import"><i class="fas fa-file-import"></i>{{Import}} </a>
+<input type="file" id="file-input" style="display: none;" accept=".csv,.xlsx,.xls">
 
 <a class="btn-home btn-xs pull-right" id="bt_archiplus"><i class="fas fa-home" title='{{Retour à la configuration du plugin archiplus}}'></i></a>
 
@@ -207,7 +210,7 @@ $objects_data .= '};';
   }
 
 
-  var historySmooth_select = [{
+  var history__smooth_select = [{
       value: "-1",
       label: '{{Aucun}}'
     },
@@ -225,14 +228,14 @@ $objects_data .= '};';
     }
   ]
 
-  var historySmooth_list = {
+  var history__smooth_list = {
     "-1": '',
     "60": '{{1 min}}',
     "300": '{{5 min}}',
     "600": '{{10 min}}'
   }
 
-  var historySmooth_header_list = [{
+  var history__smooth_header_list = [{
       value: "",
       label: '{{Tous}}'
     }, {
@@ -334,11 +337,25 @@ $objects_data .= '};';
 
   var formatter_historyArchiveTime = function(cell, formatterParams, onRender) {
     var rowData = cell.getRow().getData();
-    value = cell.getValue()
+    var value = cell.getValue()
     if (!value || value == '')
       return '{{Défaut}}'
     else
       return value + 'h'
+  }
+
+
+  var validate_historyArchiveTime = function(cell, value, parameter) {
+
+    if (value.length === 0) {
+      return true;
+    }
+
+    if (!Number.isInteger(Number(value))) {
+      return false;
+    }
+
+    return true
   }
 
   var crossFilterEditor_package = function(cell, onRendered, success, cancel, editorParams) {
@@ -383,6 +400,7 @@ $objects_data .= '};';
     return container;
 
   };
+
 
   var crossFilterFunc_package = function(headerValue, rowValue, rowData, filterParams) {
     // Si le filtre est actif (valeur ">0")
@@ -435,6 +453,8 @@ $objects_data .= '};';
     if (rowData.subType != 'numeric') {
       return ''
     } else {
+      var value
+      var result
       value = cell.getValue()
       if (!value || value == '' || value == '0')
         return '{{Défaut}}'
@@ -900,6 +920,38 @@ $objects_data .= '};';
     ]
   ]
 
+  function highlightUpdatedCells(row) {
+
+    // ignore la ligne des totaux
+    var element = row.getElement();
+    if (element.classList.contains("tabulator-calcs") ||
+      element.classList.contains("tabulator-footer-contents")) {
+      return; 
+    }
+
+    var rowData = row.getData(); 
+    var fieldList = table_monitor.getColumns().map(function(columnComponent) {
+      return columnComponent.getField();
+    });
+    fieldList.forEach(function(fieldNameLast) {
+      if (fieldNameLast.endsWith('_last')) {
+        var value_last = rowData[fieldNameLast];
+        var fieldName = fieldNameLast.replace('_last', '');
+        var cell = row.getCell(fieldName);
+        if (cell) {
+          var el = cell.getElement();
+          var value = rowData[fieldName];
+          if (value != value_last) {
+            el.classList.add("cell-updated");
+          } else {
+            el.classList.remove("cell-updated");
+          }
+        }
+      }
+    });
+  }
+
+
   var table_monitor_Y = document.getElementById('table_monitor').getBoundingClientRect().top;
   var tableInitialized = false;
   var table_monitor = new Tabulator("#table_monitor", {
@@ -919,8 +971,7 @@ $objects_data .= '};';
     index: "cmd_id",
     initialFilter: initialFilter,
     keybindings: {},
-    // Déclenche le mode édition au simple clic sur la cellule
-    //    editTriggerEvent: "click",
+    rowFormatter: highlightUpdatedCells,
     downloadConfig: {
       columnHeaders: true,
       columnGroups: false,
@@ -1175,6 +1226,9 @@ $objects_data .= '};';
             hozAlign: "center",
             headerTooltip: '{{Délai avant archivage en heure}}',
             formatter: formatter_historyArchiveTime,
+            validator: [{
+              type: validate_historyArchiveTime
+            }],
             editor: "input",
             editorParams: {
               search: true,
@@ -1348,14 +1402,14 @@ $objects_data .= '};';
             width: 50,
             editable: editable_numeric,
             formatter: formatter_numeric,
-            formatterParams: historySmooth_list,
+            formatterParams: history__smooth_list,
             editor: "list",
             editorParams: {
-              values: historySmooth_select
+              values: history__smooth_select
             },
             headerFilter: "list",
             headerFilterParams: {
-              values: historySmooth_header_list
+              values: history__smooth_header_list
             },
             mutatorData: function(value, data, type, mutatorParams) {
               data.history__smooth_last = value;
@@ -1391,6 +1445,8 @@ $objects_data .= '};';
             visible: false,
             hozAlign: "center",
             headerTooltip: '{{Nombre de décimales (dans history)}}',
+            editable: editable_numeric,
+            formatter: formatter_numeric,
             editor: "input",
             editorParams: {
               mask: "9", // Autorise un seul chiffre
@@ -1411,6 +1467,8 @@ $objects_data .= '};';
             visible: false,
             hozAlign: "center",
             headerTooltip: '{{Nombre de décimales lors du lissage (dans historyArch)}}',
+            editable: editable_numeric,
+            formatter: formatter_numeric,
             editor: "input",
             editorParams: {
               mask: "9", // Autorise un seul chiffre
@@ -1604,6 +1662,7 @@ $objects_data .= '};';
             title: "#hist",
             hozAlign: "right",
             field: "history_count",
+            sorter: "number",
             formatter: "money",
             formatterParams: {
               "thousand": " ",
@@ -1627,6 +1686,7 @@ $objects_data .= '};';
             title: "#Arch",
             hozAlign: "right",
             field: "historyArch_count",
+            sorter: "number",
             formatter: "money",
             formatterParams: {
               "thousand": " ",
@@ -1645,10 +1705,12 @@ $objects_data .= '};';
             headerFilter: minFilterEditor,
             headerFilterFunc: minFilterFunction,
             headerFilterLiveFilter: false
-          }, {
+          },
+          {
             title: "#All",
             hozAlign: "right",
             field: "historyAll_count",
+            sorter: "number",
             formatter: "money",
             formatterParams: {
               "thousand": " ",
@@ -1814,25 +1876,23 @@ $objects_data .= '};';
     table_monitor.setHeight(table_height);
   }
 
-
-  var lastRow = null;
+  var startRow = null;
   table_monitor.on("rowClick", function(e, row) {
-    let rows = table_monitor.getRows();
-
-    if (e.shiftKey && lastRow) {
-      let start = rows.indexOf(lastRow);
-      let end = rows.indexOf(row);
-      if (start > end)[start, end] = [end, start];
-      for (let i = start; i <= end; i++) {
-        rows[i].select();
+    if (e.ctrlKey || e.metaKey) {
+      if (startRow == null) {
+        startRow = row
+      } else {
+        var rows = table_monitor.getRows("active");
+        var start = rows.indexOf(startRow);
+        var end = rows.indexOf(row);
+        if (start > end)[start, end] = [end, start];
+        for (let i = start; i <= end; i++) {
+          rows[i].select();
+        }
+        startRow = null;
       }
-      lastRow = null;
-    } else if (e.ctrlKey || e.metaKey) {
-      row.toggleSelect();
-    } else {
-      row.select();
-    }
-    lastRow = row;
+    } else
+      startRow = null;
   });
 
   // Appliquer le Debouncing : exécuter la fonction seulement 250ms après la fin du redimensionnement
@@ -1870,25 +1930,11 @@ $objects_data .= '};';
     if (!cell_last) return
     var value_last = data[cell_last]
     var value = data[cell.getColumn().getField()]
-    if (value != value_last)
+    if (value != value_last) {
       cell.getElement().classList.add("cell-updated");
-    else
+    } else
       clearCellModification(cell)
   }
-
-  table_monitor.on("historyUndo", function(action, component, data) {
-    if (action === "cellEdit") {
-      const cell = component;
-      set_cell_edited_style(cell)
-    }
-  });
-  table_monitor.on("historyRedo", function(action, component, data) {
-    if (action === "cellEdit") {
-      const cell = component;
-      set_cell_edited_style(cell)
-    }
-  });
-
 
   // tri
   document.getElementById('bt_monitor_Sort').addEventListener('click', function(event) {
@@ -1992,6 +2038,403 @@ $objects_data .= '};';
     );
   });
 
+  document.getElementById('bt_monitor_Import').addEventListener('click', function(event) {
+    event.preventDefault();
+    document.getElementById('file-input').click();
+
+  });
+
+  document.getElementById('file-input').addEventListener('change', function(evt) {
+    const file = evt.target.files[0];
+    evt.target.value = ""
+    if (!file) return;
+
+    if (file.name.endsWith(".csv"))
+      loadCSV(file);
+    else
+    if (file.name.endsWith(".xlsx"))
+      loadXLSX(file);
+
+
+  });
+
+  /*******************************************************
+   * Lecture CSV
+   *******************************************************/
+  function loadCSV(file) {
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      delimiter: "", // auto-detect
+      newline: "", // auto-detect
+      delimitersToGuess: [',', '\t', '|', ';', Papa.RECORD_SEP, Papa.UNIT_SEP],
+      complete: (res) => {
+        const data = autoMapRows(res.data);
+        FillData(data)
+      }
+    });
+
+  }
+
+  /*******************************************************
+   * Lecture XLSX
+   *******************************************************/
+  function loadXLSX(file) {
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const wb = XLSX.read(e.target.result, {
+        type: "binary"
+      });
+      const sheet = wb.SheetNames[0];
+      const json = XLSX.utils.sheet_to_json(wb.Sheets[sheet]);
+      const data = autoMapRows(json);
+
+      FillData(data)
+    };
+    reader.readAsBinaryString(file);
+
+  }
+
+  /*******************************************************
+   * Mapping automatique
+   *******************************************************/
+  function autoMapRows(rawRows) {
+
+    const tabColumns = getAllColumns(table_monitor.getColumnDefinitions());
+
+    // 1. Préparer les définitions propres (on ignore les colonnes sans titre ou field)
+    const tabDefs = tabColumns
+      .filter(c => c.title && c.field)
+      .map(c => ({
+        field: c.field,
+        // On enlève les espaces inutiles et on met en minuscule
+        titleNorm: c.title.toString().trim().toLowerCase()
+      }));
+    return rawRows.map(row => {
+      let obj = {};
+
+      for (let fileCol in row) {
+        // Nettoyage de la colonne du fichier (trim() est crucial ici)
+        const fileNorm = fileCol.toString().trim().toLowerCase();
+
+        // 2. On cherche une correspondance
+        // Soit le titre est inclus dans le fichier, soit l'inverse
+        // 1. match exact
+        let match = tabDefs.find(col => col.titleNorm === fileNorm);
+        // 2. sinon match approximatif
+        if (!match) {
+          match = tabDefs.find(col =>
+            fileNorm.includes(col.titleNorm) || col.titleNorm.includes(fileNorm)
+          );
+        }
+
+        if (match) {
+          obj[match.field] = row[fileCol];
+        }
+      }
+      return obj;
+    });
+  }
+
+  function getAllColumns(columns) {
+    let result = [];
+
+    columns.forEach(col => {
+      if (col.columns) {
+        // colonne groupée → on descend
+        result = result.concat(getAllColumns(col.columns));
+      } else {
+        // colonne simple
+        result.push(col);
+      }
+    });
+
+    return result;
+  }
+
+  function FillData(data) {
+
+    var updated_cmd = 0
+    var debug_FillData = true
+    for (let i = 0; i < data.length; i++) {
+      var updated = false
+      var cmd_id = data[i]['cmd_id'];
+      if (typeof cmd_id === 'undefined') continue;
+      var row = table_monitor.getRow(cmd_id);
+      if (row === false) {
+        if (debug_FillData) console.log("Commande non trouvée:" + " " + cmd_id);
+        continue;
+      }
+
+      var subType = row.getCell("subType").getValue();
+
+      var IsHistorized_cell = row.getCell("IsHistorized").getValue();
+      var IsHistorized_input = data[i]['IsHistorized'];
+      if (cell_different(IsHistorized_cell, IsHistorized_input)) {
+        if (['0', '1'].includes(IsHistorized_input)) {
+          updated = true
+          if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "IsHistorized: " + "'" + IsHistorized_cell + "'" + " -> '" + IsHistorized_input + "'");
+          row.getCell("IsHistorized").setValue(IsHistorized_input);
+          set_cell_edited_style(row.getCell("IsHistorized"))
+        }
+      }
+
+      var historyPurge_cell = row.getCell("historyPurge").getValue();
+      var historyPurge_input = data[i]['historyPurge'];
+      if (cell_different(historyPurge_cell, historyPurge_input)) {
+        if (historyPurge_input in historyPurge_list) {
+          updated = true
+          if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "historyPurge: " + "'" + historyPurge_cell + "'" + " -> '" + historyPurge_input + "'");
+          row.getCell("historyPurge").setValue(historyPurge_input);
+          set_cell_edited_style(row.getCell("historyPurge"))
+        }
+      }
+
+      var HistoryKeepLastValue_cell = row.getCell("HistoryKeepLastValue").getValue();
+      var HistoryKeepLastValue_input = data[i]['HistoryKeepLastValue'];
+      if (cell_different(HistoryKeepLastValue_cell, HistoryKeepLastValue_input)) {
+        if (['0', '1'].includes(HistoryKeepLastValue_input)) {
+          updated = true
+          if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "HistoryKeepLastValue: " + "'" + HistoryKeepLastValue_cell + "'" + " -> '" + HistoryKeepLastValue_input + "'");
+          row.getCell("HistoryKeepLastValue").setValue(HistoryKeepLastValue_input);
+          set_cell_edited_style(row.getCell("HistoryKeepLastValue"))
+        }
+      }
+
+      var historyArchNoDuplicate_cell = row.getCell("historyArchNoDuplicate").getValue();
+      var historyArchNoDuplicate_input = data[i]['historyArchNoDuplicate'];
+      if (cell_different(historyArchNoDuplicate_cell, historyArchNoDuplicate_input)) {
+        if (['0', '1'].includes(historyArchNoDuplicate_input)) {
+          updated = true
+          if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "historyArchNoDuplicate: " + "'" + historyArchNoDuplicate_cell + "'" + " -> '" + historyArchNoDuplicate_input + "'");
+          row.getCell("historyArchNoDuplicate").setValue(historyArchNoDuplicate_input);
+          set_cell_edited_style(row.getCell("historyArchNoDuplicate"))
+        }
+      }
+
+      var historyArchiveTime_cell = row.getCell("historyArchiveTime").getValue();
+      var historyArchiveTime_input = data[i]['historyArchiveTime'];
+      if (cell_different(historyArchiveTime_cell, historyArchiveTime_input)) {
+        if (isNumeric(historyArchiveTime_input)) {
+          updated = true
+          if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "historyArchiveTime: " + "'" + historyArchiveTime_cell + "'" + " -> '" + historyArchiveTime_input + "'");
+          row.getCell("historyArchiveTime").setValue(historyArchiveTime_input);
+          set_cell_edited_style(row.getCell("historyArchiveTime"))
+        }
+      }
+
+      var historyArchiveTimeLimit_cell = row.getCell("historyArchiveTimeLimit").getValue();
+      var historyArchiveTimeLimit_input = data[i]['historyArchiveTimeLimit'];
+      if (cell_different(historyArchiveTimeLimit_cell, historyArchiveTimeLimit_input)) {
+        if (historyArchiveTimeLimit_input in historyArchiveTimeLimit_list) {
+          updated = true
+          if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "historyArchiveTimeLimit: " + "'" + historyArchiveTimeLimit_cell + "'" + " -> '" + historyArchiveTimeLimit_input + "'");
+          row.getCell("historyArchiveTimeLimit").setValue(historyArchiveTimeLimit_input);
+          set_cell_edited_style(row.getCell("historyArchiveTimeLimit"))
+        }
+      }
+
+      if (subType == 'numeric') {
+        var historizeMode_cell = row.getCell("historizeMode").getValue();
+        var historizeMode_input = data[i]['historizeMode'];
+        if (typeof historizeMode_input !== "undefined" && historizeMode_input == "")
+          historizeMode_input = "none"
+        if (cell_different(historizeMode_cell, historizeMode_input)) {
+          if (historizeMode_input in historizeMode_list) {
+            updated = true
+            if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "historizeMode: " + "'" + historizeMode_cell + "'" + " -> '" + historizeMode_input + "'");
+            row.getCell("historizeMode").setValue(historizeMode_input);
+            set_cell_edited_style(row.getCell("historizeMode"))
+          }
+        }
+      }
+
+      if (subType == 'numeric') {
+        var SmoothTemporal_cell = row.getCell("SmoothTemporal").getValue();
+        var SmoothTemporal_input = data[i]['SmoothTemporal'];
+        if (cell_different(SmoothTemporal_cell, SmoothTemporal_input)) {
+          if (['0', '1'].includes(SmoothTemporal_input)) {
+            updated = true
+            if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "SmoothTemporal: " + "'" + SmoothTemporal_cell + "'" + " -> '" + SmoothTemporal_input + "'");
+            row.getCell("SmoothTemporal").setValue(SmoothTemporal_input);
+            set_cell_edited_style(row.getCell("SmoothTemporal"))
+          }
+        }
+      }
+
+      if (subType == 'numeric') {
+        var historyArchivePackage_cell = row.getCell("historyArchivePackage").getValue();
+        var historyArchivePackage_input = data[i]['historyArchivePackage'];
+        if (cell_different(historyArchivePackage_cell, historyArchivePackage_input)) {
+          if (isNumeric(historyArchivePackage_input)) {
+            updated = true
+            if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "historyArchivePackage: " + "'" + historyArchivePackage_cell + "'" + " -> '" + historyArchivePackage_input + "'");
+            row.getCell("historyArchivePackage").setValue(historyArchivePackage_input);
+            set_cell_edited_style(row.getCell("historyArchivePackage"))
+          }
+        }
+      }
+
+      var repeatEventManagement_cell = row.getCell("repeatEventManagement").getValue();
+      var repeatEventManagement_input = data[i]['repeatEventManagement'];
+      if (cell_different(repeatEventManagement_cell, repeatEventManagement_input)) {
+        if (['always', 'never'].includes(repeatEventManagement_input)) {
+          updated = true
+          if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "repeatEventManagement: " + "'" + repeatEventManagement_cell + "'" + " -> '" + repeatEventManagement_input + "'");
+          row.getCell("repeatEventManagement").setValue(repeatEventManagement_input);
+          set_cell_edited_style(row.getCell("repeatEventManagement"))
+        }
+      }
+
+      if (subType == 'numeric') {
+        var history__smooth_cell = row.getCell("history__smooth").getValue();
+        if (history__smooth_cell == '') history__smooth_cell = '-1';
+        var history__smooth_input = data[i]['history__smooth'];
+        if (typeof history__smooth_input !== "undefined" && history__smooth_input == "")
+          history__smooth_input = "-1"
+        if (cell_different(history__smooth_cell, history__smooth_input)) {
+          if (history__smooth_input in history__smooth_list) {
+            updated = true
+            if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "history__smooth: " + "'" + history__smooth_cell + "'" + " -> '" + history__smooth_input + "'");
+            row.getCell("history__smooth").setValue(history__smooth_input);
+            set_cell_edited_style(row.getCell("history__smooth"))
+          }
+        }
+      }
+
+      var calculValueOffset_cell = row.getCell("calculValueOffset").getValue();
+      var calculValueOffset_input = data[i]['calculValueOffset'];
+      if (typeof calculValueOffset_input !== "undefined" && calculValueOffset_input != '')
+        calculValueOffset_input = safeParse(calculValueOffset_input);
+      if (cell_different(calculValueOffset_cell, calculValueOffset_input)) {
+        updated = true
+        if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "calculValueOffset: " + "'" + calculValueOffset_cell + "'" + " -> '" + calculValueOffset_input + "'");
+        row.getCell("calculValueOffset").setValue(calculValueOffset_input);
+        set_cell_edited_style(row.getCell("calculValueOffset"))
+      }
+
+      if (subType == 'numeric') {
+        var historizeRound_cell = row.getCell("historizeRound").getValue();
+        var historizeRound_input = data[i]['historizeRound'];
+        if (cell_different(historizeRound_cell, historizeRound_input)) {
+          if (Number.isInteger(historizeRound_input) && historizeRound_input >= 0 && historizeRound_input <= 9) {
+            updated = true
+            if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "historizeRound: " + "'" + historizeRound_cell + "'" + " -> '" + historizeRound_input + "'");
+            row.getCell("historizeRound").setValue(historizeRound_input);
+            set_cell_edited_style(row.getCell("historizeRound"))
+          }
+        }
+      }
+
+      if (subType == 'numeric') {
+        var historizeArchRound_cell = row.getCell("historizeArchRound").getValue();
+        var historizeArchRound_input = data[i]['historizeArchRound'];
+        if (cell_different(historizeArchRound_cell, historizeArchRound_input)) {
+          if (Number.isInteger(historizeArchRound_input) && historizeArchRound_input >= 0 && historizeArchRound_input <= 9) {
+            updated = true
+            if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "historizeArchRound: " + "'" + historizeArchRound_cell + "'" + " -> '" + historizeArchRound_input + "'");
+            row.getCell("historizeArchRound").setValue(historizeArchRound_input);
+            set_cell_edited_style(row.getCell("historizeArchRound"))
+          }
+        }
+      }
+
+      var denyValues_cell = row.getCell("denyValues").getValue();
+      var denyValues_input = data[i]['denyValues'];
+      if (typeof denyValues_input !== "undefined" && denyValues_input != '')
+        denyValues_input = safeParse(denyValues_input);
+      if (cell_different(denyValues_cell, denyValues_input)) {
+        updated = true
+        if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "denyValues: " + "'" + denyValues_cell + "'" + " -> '" + denyValues_input + "'");
+        row.getCell("denyValues").setValue(denyValues_input);
+        set_cell_edited_style(row.getCell("denyValues"))
+      }
+
+      var returnState_cell = row.getCell("returnState").getValue();
+      var returnState_input = data[i]['returnState'];
+      if (typeof returnState_input !== "undefined" && returnState_input != '')
+        returnState_input = safeParse(returnState_input);
+      if (cell_different(returnState_cell, returnState_input)) {
+        updated = true
+        if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "returnState: " + "'" + returnState_cell + "'" + " -> '" + returnState_input + "'");
+        row.getCell("returnState").setValue(returnState_input);
+        set_cell_edited_style(row.getCell("returnState"))
+      }
+
+      var returnStateTime_cell = row.getCell("returnStateTime").getValue();
+      var returnStateTime_input = data[i]['returnStateTime'];
+      if (cell_different(returnStateTime_cell, returnStateTime_input)) {
+        updated = true
+        if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "returnStateTime: " + "'" + returnStateTime_cell + "'" + " -> '" + returnStateTime_input + "'");
+        row.getCell("returnStateTime").setValue(returnStateTime_input);
+        set_cell_edited_style(row.getCell("returnStateTime"))
+      }
+
+      var groupingType_cell = row.getCell("groupingType").getValue();
+      var groupingType_input = data[i]['groupingType'];
+      if (cell_different(groupingType_cell, groupingType_input)) {
+        if (groupingType_input in groupingType_list) {
+          updated = true
+          if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "groupingType: " + "'" + groupingType_cell + "'" + " -> '" + groupingType_input + "'");
+          row.getCell("groupingType").setValue(groupingType_input);
+          set_cell_edited_style(row.getCell("groupingType"))
+        }
+      }
+
+      var graphType_cell = row.getCell("graphType").getValue();
+      var graphType_input = data[i]['graphType'];
+      if (cell_different(graphType_cell, graphType_input)) {
+        if (graphType_input in graphType_list) {
+          updated = true
+          if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "graphType: " + "'" + graphType_cell + "'" + " -> '" + graphType_input + "'");
+          row.getCell("graphType").setValue(graphType_input);
+          set_cell_edited_style(row.getCell("graphType"))
+        }
+      }
+
+      var graphDerive_cell = row.getCell("graphDerive").getValue();
+      var graphDerive_input = data[i]['graphDerive'];
+      if (cell_different(graphDerive_cell, graphDerive_input)) {
+        if (['0', '1'].includes(graphDerive_input)) {
+          updated = true
+          if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "graphDerive: " + "'" + graphDerive_cell + "'" + " -> '" + graphDerive_input + "'");
+          row.getCell("graphDerive").setValue(graphDerive_input);
+          set_cell_edited_style(row.getCell("graphDerive"))
+        }
+      }
+
+      var graphStep_cell = row.getCell("graphStep").getValue();
+      var graphStep_input = data[i]['graphStep'];
+      if (cell_different(graphStep_cell, graphStep_input)) {
+        if (['0', '1'].includes(graphStep_input)) {
+          updated = true
+          if (debug_FillData) console.log("Commande :" + " " + cmd_id + " " + "graphStep: " + "'" + graphStep_cell + "'" + " -> '" + graphStep_input + "'");
+          row.getCell("graphStep").setValue(graphStep_input);
+          set_cell_edited_style(row.getCell("graphStep"))
+        }
+      }
+      if (updated)
+        updated_cmd++
+    }
+
+    var msg = "{{Aucune ligne modifiée}}"
+    if (updated_cmd > 0) msg = updated_cmd + " " + "{{lignes modifiées}}"
+    jeeDialog.alert({
+      title: '{{Monitor}}',
+      message: msg,
+      callback: function(result) {}
+    });
+
+  }
+
+  function cell_different(cell_value, cell_input) {
+    if (typeof cell_input === "undefined") return false
+    if (cell_value == null && cell_input == '') return false
+    if (cell_value == cell_input) return false
+    return true
+  }
   document.getElementById('bt_monitor_archiData').addEventListener('click', function(event) {
     event.preventDefault();
 
@@ -2074,7 +2517,7 @@ $objects_data .= '};';
 
         } else {
           var row = table_monitor.getRow(cmd_id);
-          if (row) {
+          if (row != false) {
             row.update({
               history_count: (isset(history_stats_data[0]) ? history_stats_data[0]['history_count'] : ""),
               historyArch_count: (isset(history_stats_data[0]) ? history_stats_data[0]['historyArch_count'] : ""),
@@ -2127,85 +2570,87 @@ $objects_data .= '};';
       });
       return
     }
+    jeeDialog.confirm('{{Confirmez-vous la mise à jour de }}' + count(rowsFound) + ' commande(s)' + ' ?', function(result) {
+      if (result) {
 
-
-    var cmds = []
-    rowsFound.forEach(function(row) {
-      var rowData = row.getData();
-      cmds.push({
-        id: rowData.cmd_id
-      })
-      var cmd = cmds[cmds.length - 1];
-      fieldList.forEach(function(fieldNameLast, index) {
-        if (fieldNameLast.endsWith('_last')) {
-          var value_last = rowData[fieldNameLast]
-          var fieldName = fieldNameLast.replace('_last', '')
-          var value = rowData[fieldName]
-          if (value != value_last) {
-            if (fieldName == 'IsHistorized') {
-              cmd['IsHistorized'] = value
-            } else {
-              if (value == '')
-                value = null
-              fieldName = fieldName.replace(/_/g, ":") // pour history::smooth
-              const displayfield = ["groupingType", "graphType", "graphDerive", "graphStep"];
-              if (displayfield.includes(fieldName)) {
-                if (!cmd.display)
-                  cmd['display'] = {}
-                cmd.display[fieldName] = value
-              } else {
-                if (!cmd.configuration)
-                  cmd['configuration'] = {}
-                cmd.configuration[fieldName] = value
-              }
-            }
-          }
-        }
-      })
-    })
-    //  console.dir(cmds)
-    var paramsAJAX = {
-      url: 'plugins/archiplus/core/ajax/archiplus.ajax.php',
-      data: {
-        action: 'log_updates',
-        updates: JSON.stringify(cmds)
-      },
-      dataType: 'json',
-      success: function(data) {},
-      error: function(request, status, error) {
-        handleAjaxError(request, status, error);
-      }
-    };
-    domUtils.ajax(paramsAJAX);
-
-    jeedom.cmd.multiSave({
-      cmds: cmds,
-      error: function(request, status, error) {
-        handleAjaxError(request, status, error);
-      },
-      success: function(data) {
-        rowsFound.forEach(row => {
-
-          var fieldList = table_monitor.getColumns().map(function(columnComponent) {
-            return columnComponent.getField();
-          });
+        var cmds = []
+        rowsFound.forEach(function(row) {
+          var rowData = row.getData();
+          cmds.push({
+            id: rowData.cmd_id
+          })
+          var cmd = cmds[cmds.length - 1];
           fieldList.forEach(function(fieldNameLast, index) {
             if (fieldNameLast.endsWith('_last')) {
+              var value_last = rowData[fieldNameLast]
               var fieldName = fieldNameLast.replace('_last', '')
-              resetCell(row.getCell(fieldName));
+              var value = rowData[fieldName]
+              if (value != value_last) {
+                if (fieldName == 'IsHistorized') {
+                  cmd['IsHistorized'] = value
+                } else {
+                  if (value == '')
+                    value = null
+                  fieldName = fieldName.replace(/_/g, ":") // pour history::smooth
+                  const displayfield = ["groupingType", "graphType", "graphDerive", "graphStep"];
+                  if (displayfield.includes(fieldName)) {
+                    if (!cmd.display)
+                      cmd['display'] = {}
+                    cmd.display[fieldName] = value
+                  } else {
+                    if (!cmd.configuration)
+                      cmd['configuration'] = {}
+                    cmd.configuration[fieldName] = value
+                  }
+                }
+              }
             }
           })
-        });
+        })
+        //  console.dir(cmds)
+        var paramsAJAX = {
+          url: 'plugins/archiplus/core/ajax/archiplus.ajax.php',
+          data: {
+            action: 'log_updates',
+            updates: JSON.stringify(cmds)
+          },
+          dataType: 'json',
+          success: function(data) {},
+          error: function(request, status, error) {
+            handleAjaxError(request, status, error);
+          }
+        };
+        domUtils.ajax(paramsAJAX);
 
-        jeedomUtils.showAlert({
-          attachTo: jeeDialog.get('#cmdConfigureHistory', 'dialog'),
-          message: '{{Modifications sauvegardées avec succès}}',
-          level: 'success'
+        jeedom.cmd.multiSave({
+          cmds: cmds,
+          error: function(request, status, error) {
+            handleAjaxError(request, status, error);
+          },
+          success: function(data) {
+            rowsFound.forEach(row => {
+
+              var fieldList = table_monitor.getColumns().map(function(columnComponent) {
+                return columnComponent.getField();
+              });
+              fieldList.forEach(function(fieldNameLast, index) {
+                if (fieldNameLast.endsWith('_last')) {
+                  var fieldName = fieldNameLast.replace('_last', '')
+                  resetCell(row.getCell(fieldName));
+                }
+              })
+            });
+
+            jeedomUtils.showAlert({
+              attachTo: jeeDialog.get('#cmdConfigureHistory', 'dialog'),
+              message: '{{Modifications sauvegardées avec succès}}',
+              level: 'success'
+            })
+          }
+
         })
       }
-
-    })
-
+    });
   });
 
   function clearCellModification(cell) {
@@ -2217,6 +2662,14 @@ $objects_data .= '};';
     clearCellModification(cell)
     var data = cell.getRow().getData();
     data[cell.getColumn().getField() + '_last'] = data[cell.getColumn().getField()]
+  }
+
+  function safeParse(str) {
+    try {
+      return JSON.parse('"' + str + '"');
+    } catch {
+      return str;
+    }
   }
 </script>
 

@@ -1,6 +1,6 @@
 <?php
 
-// Last Modified : 2026/02/22 18:28:48
+// Last Modified : 2026/04/06 11:43:57
 
 /* This file is part of Jeedom.
 *
@@ -41,6 +41,16 @@ if (!isConnect()) {
       <label class="col-sm-3 control-label">{{Supprimer historique des commandes orphelines}}</label>
       <div class="col-sm-3">
         <select style="width: 150px;" id="sel_Delete_Orpheans" class="configKey form-control" data-l1key="Delete_Orpheans">
+          <option value="">{{Non}}</option>
+          <option value="1">{{Oui}}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class=" form-group">
+      <label class="col-sm-3 control-label">{{Ne pas copier history vers historyArch si il n'y a pas de lissage}}</label>
+      <div class="col-sm-3">
+        <select style="width: 150px;" id="sel_history2historyArch_only_smooth" class="configKey form-control" data-l1key="history2historyArch_only_smooth">
           <option value="">{{Non}}</option>
           <option value="1">{{Oui}}</option>
         </select>

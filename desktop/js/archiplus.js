@@ -1,6 +1,6 @@
 /* This file is part of Jeedom.
 *
-// Last Modified : 2026/02/22 18:25:08
+// Last Modified : 2026/04/07 08:26:30
 
 * Jeedom is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -18,12 +18,12 @@
 
 
 // Fonction utilitaire pour gérer la redirection
-const redirectTo = (url) => {
+var redirectTo = (url) => {
     window.location.href = url;
 };
 
 // Configuration des boutons et de leurs destinations
-const navigationMap = {
+var navigationMap = {
     'bt_globalconfig': 'index.php?v=d&p=administration#eqlogictab',
     'bt_archiMonitor': 'index.php?v=d&m=archiplus&p=archiMonitor',
     'bt_archiImport':  'index.php?v=d&m=archiplus&p=archiImport',
