@@ -1,5 +1,5 @@
 <?php
-// Last Modified : 2026/02/22 18:19:32
+// Last Modified : 2026/04/06 11:51:26
 
 require_once __DIR__  . '/../../../../core/php/core.inc.php';
 
@@ -39,7 +39,7 @@ class archiplus extends history
             config::save('historyArchivePackage', config::byKey('historyArchiveTime') - 1);
         }
 
-        log::add('archiplus', 'info', (($_cmd_id != '') ? '- ' . $_cmd_id . ' - ' : '') . __('Parametres généraux:', __FILE__)  . ' historyPurge --> ' . config::byKey('historyPurge')  . ' - historyArchiveTime --> ' . config::byKey('historyArchiveTime') . ' heure(s) - historyArchiveTimeLimit --> ' . config::byKey('historyArchiveTimeLimit', 'archiplus', 'H:i:s')  . '- historyArchivePackage  --> ' . config::byKey('historyArchivePackage') . ' heure(s)');
+        log::add('archiplus', 'info', (($_cmd_id != '') ? '- ' . $_cmd_id . ' - ' : '') . __('Parametres généraux:', __FILE__)  . ' historyPurge --> ' . config::byKey('historyPurge')  . ' - historyArchiveTime --> ' . config::byKey('historyArchiveTime') . ' heure(s) - historyArchiveTimeLimit --> ' . config::byKey('historyArchiveTimeLimit', 'archiplus', 'H:i:s')  . '- historyArchivePackage  --> ' . config::byKey('historyArchivePackage') . ' heure(s)' . ' - history2historyArch_only_smooth --> ' . config::byKey('history2historyArch_only_smooth', 'archiplus', '0'));
 
         // =====================================================================================================================================================================
         // extrait toutes les commandes INFO + toutes les commandes qui ont un historique même les type action et celles qui ne sont pas définies dans la base de données
@@ -219,46 +219,49 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                     // --------------
                     // PAS DE LISSAGE
                     // --------------
-                    log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Pas de lissage : transfert de history vers historyArch jusqu au ', __FILE__)  . ' ' . $archiveDatetime);
-
-                    $values = array(
-                        'cmd_id' => $cmd_id,
-                        'archiveTime' => $archiveDatetime
-                    );
-                    $sql = 'SELECT ' . DB::buildField(__CLASS__) . '
+                    if (config::byKey('history2historyArch_only_smooth', 'archiplus', '0') == '1') {
+                        log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Pas de lissage et pas de transfert de history vers historyArch', __FILE__));
+                    } else {
+                        log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Pas de lissage : transfert de history vers historyArch jusqu au ', __FILE__)  . ' ' . $archiveDatetime);
+                        $values = array(
+                            'cmd_id' => $cmd_id,
+                            'archiveTime' => $archiveDatetime
+                        );
+                        $sql = 'SELECT ' . DB::buildField(__CLASS__) . '
                     FROM history
                     WHERE `datetime` < :archiveTime
                     AND cmd_id=:cmd_id 
                     AND `value` IS NOT NULL
                     ORDER BY `datetime` ASC';
-                    $history = DB::Prepare($sql, $values, DB::FETCH_TYPE_ALL, PDO::FETCH_CLASS, __CLASS__);
-                    $countHistory = count($history);
+                        $history = DB::Prepare($sql, $values, DB::FETCH_TYPE_ALL, PDO::FETCH_CLASS, __CLASS__);
+                        $countHistory = count($history);
 
-                    if ($countHistory > 0) {
-                        if ($cmd->getConfiguration('historizeMode', 'avg') == 'none') {  // pas de lissage (valeur numerique)
-                            for ($i = 0; $i < $countHistory; $i++) {
+                        if ($countHistory > 0) {
+                            if ($cmd->getConfiguration('historizeMode', 'avg') == 'none') {  // pas de lissage (valeur numerique)
+                                for ($i = 0; $i < $countHistory; $i++) {
+                                    $history[$i]->setTableName('historyArch');
+                                    if (is_numeric($history[$i]->getValue()))
+                                        $history[$i]->setValue(round($history[$i]->getValue(), $round));
+                                    $history[$i]->save();
+                                }
+                            } else { // élimine les valeurs qui se répétent
+                                if ($countHistory > 1) {
+                                    for ($i = 1; $i < $countHistory; $i++) {
+                                        if ($history[$i]->getValue() != $history[$i - 1]->getValue()) {
+                                            $history[$i]->setTableName('historyArch');
+                                            if (is_numeric($history[$i]->getValue()))
+                                                $history[$i]->setValue(round($history[$i]->getValue(), $round));
+                                            $history[$i]->save();
+                                        }
+                                    }
+                                }
+                                // sauvegarde dans tous les cas la premiere entree
+                                $i = 0;
                                 $history[$i]->setTableName('historyArch');
                                 if (is_numeric($history[$i]->getValue()))
                                     $history[$i]->setValue(round($history[$i]->getValue(), $round));
                                 $history[$i]->save();
                             }
-                        } else { // élimine les valeurs qui se répétent
-                            if ($countHistory > 1) {
-                                for ($i = 1; $i < $countHistory; $i++) {
-                                    if ($history[$i]->getValue() != $history[$i - 1]->getValue()) {
-                                        $history[$i]->setTableName('historyArch');
-                                        if (is_numeric($history[$i]->getValue()))
-                                            $history[$i]->setValue(round($history[$i]->getValue(), $round));
-                                        $history[$i]->save();
-                                    }
-                                }
-                            }
-                            // sauvegarde dans tous les cas la premiere entree
-                            $i = 0;
-                            $history[$i]->setTableName('historyArch');
-                            if (is_numeric($history[$i]->getValue()))
-                                $history[$i]->setValue(round($history[$i]->getValue(), $round));
-                            $history[$i]->save();
                         }
                     }
                 } else {
