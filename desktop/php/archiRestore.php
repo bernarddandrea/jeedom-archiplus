@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/02/14 11:49:52
+// Last Modified : 2026/04/07 08:29:05
 
 /* This file is part of Jeedom.
 *
@@ -46,12 +46,20 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
 <a class="btn-export btn-xs pull-right" id="bt_restore_Data"><i class="fas fa-file-export"></i>{{Data}} </a>
 
 <a class="btn-sort btn-xs pull-right" id="bt_restore_sort"><i class="fas fa-sort"></i>{{Tri initial}}</a>>
+
+<a class="btn-filter btn-xs pull-right" id="bt_restore_Filter"><i class="fas fa-filter"></i><span id="bt_restore_FilterText">{{Tout}}</span></a>
 <a class="btn-filter btn-xs pull-right" id="bt_restore_reset_filter"><i class="fas fa-filter"></i>{{Reset}}</a>
 
 <a class="btn-arrow btn-xs pull-right" id="bt_restore_top"><i class="fas fa-angle-double-up"></i></a>
 <a class="btn-arrow btn-xs pull-right" id="bt_restore_bottom"><i class="fas fa-angle-double-down"></i></a>
 
 <a class="btn-log btn-xs pull-right" id="bt_view_log"><i class="fas fa-file"></i>{{Log}}</a>
+
+<a class="btn-vue btn-xs pull-right bt_monitor_display" data-typedata='{{Stats}}'><i class="icon far fa-eye">{{Stats}}</i></a>
+<a class="btn-vue btn-xs pull-right bt_monitor_display" data-typedata='{{Affichage}}'><i class="icon far fa-eye">{{Affichage}}</i></a>
+<a class="btn-vue btn-xs pull-right bt_monitor_display" data-typedata='{{Valeurs}}'><i class="icon far fa-eye">{{Valeurs}}</i></a>
+<a class="btn-vue btn-xs pull-right bt_monitor_display" data-typedata='{{Calculs}}'><i class="icon far fa-eye">{{Calculs}}</i></a>
+<a class="btn-vue btn-xs pull-right bt_monitor_display" data-typedata='{{Configuration}}'><i class="icon far fa-eye">{{Configuration}}</i></a>
 
 <br><br>
 <div id="table_cmdConfigureHistory"></div>
@@ -82,6 +90,185 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
     "binary": '{{Binaire}}',
     "undefined": ''
   }
+
+  var historyArchiveTimeLimit_list = {
+    "": '{{Défaut}}',
+    "H:i:00": '{{la dernière minute}}',
+    "H:00:00": '{{la dernière heure}}',
+    "00:00:00": '{{le dernier jour}}'
+  }
+
+  var historyArchiveTimeLimit_header_list = {
+    "": '{{Tous}}',
+    "H:i:00": '{{la dernière minute}}',
+    "H:00:00": '{{la dernière heure}}',
+    "00:00:00": '{{le dernier jour}}'
+  }
+
+  var historizeMode_list = {
+    "": "",
+    "avg": '{{Moyenne}}',
+    "min": '{{Minimum}}',
+    "max": '{{Maximum}}',
+    "none": '{{Aucun}}'
+  }
+
+
+  var historizeMode_header_list = {
+    "": '{{Tous}}',
+    "avg": '{{Moyenne}}',
+    "min": '{{Minimum}}',
+    "max": '{{Maximum}}',
+    "none": '{{Aucun}}'
+  }
+
+  var historyPurge_list = {
+    "": '{{Défaut}}',
+    "-1 day": '{{1 jour}}',
+    "-7 days": '{{7 jours}}',
+    "-1 month": '{{1 mois}}',
+    "-3 month": '{{3 mois}}',
+    "-6 month": '{{6 mois}}',
+    "-1 year": '{{1 an}}',
+    "-2 years": '{{2 ans}}',
+    "-3 years": '{{3 ans}}',
+    "never": '{{Jamais}}'
+  }
+
+  var historyPurge_header_list = {
+    "": '{{Tous}}',
+    "-1 day": '{{1 jour}}',
+    "-7 days": '{{7 jours}}',
+    "-1 month": '{{1 mois}}',
+    "-3 month": '{{3 mois}}',
+    "-6 month": '{{6 mois}}',
+    "-1 year": '{{1 an}}',
+    "-2 years": '{{2 ans}}',
+    "-3 years": '{{3 ans}}',
+    "never": '{{Jamais}}'
+  }
+
+  var historySmooth_list = {
+    "-1": '',
+    "60": '{{1 min}}',
+    "300": '{{5 min}}',
+    "600": '{{10 min}}'
+  }
+
+  var historySmooth_header_list = [{
+      value: "",
+      label: '{{Tous}}'
+    }, {
+      value: "-1",
+      label: '{{Aucun}}'
+    },
+    {
+      value: "60",
+      label: '{{1 min}}'
+    },
+    {
+      value: "300",
+      label: '{{5 min}}'
+    },
+    {
+      value: "600",
+      label: '{{10 min}}'
+    }
+  ]
+
+  var graphType_header_list = {
+    "": '{{Tous}}',
+    "line": '{{Ligne}}',
+    "area": '{{Aire}}',
+    "column": '{{Barre}}'
+  }
+
+  var groupingType_header_list = {
+    "": '{{Tous}}',
+    "sum::hour": '{{Somme par heure}}',
+    "average::hour": '{{Moyenne par heure}}',
+    "low::hour": '{{Minimum par heure}}',
+    "high::hour": '{{Maximum par heure}}',
+    "sum::day": '{{Somme par jour}}',
+    "average::day": '{{Moyenne par jour}}',
+    "low::day": '{{Minimum par jour}}',
+    "high::day": '{{Maximum par jour}}',
+    "sum::week": '{{Somme par semaine}}',
+    "average::week": '{{Moyenne par semaine}}',
+    "low::week": '{{Minimum par semaine}}',
+    "high::week": '{{Maximum par semaine}}',
+    "sum::month": '{{Somme par mois}}',
+    "average::month": '{{Moyenne par mois}}',
+    "low::month": '{{Minimum par mois}}',
+    "high::month": '{{Maximum par mois}}',
+    "sum::year": '{{Somme par année}}',
+    "average::year": '{{Moyenne par année}}',
+    "low::year": '{{Minimum par année}}',
+    "high::year": '{{Maximum par année}}'
+  }
+
+
+  var graphType_list = {
+    "": "",
+    "line": '{{Ligne}}',
+    "area": '{{Aire}}',
+    "column": '{{Barre}}'
+  }
+
+  var graphType_header_list = {
+    "": '{{Tous}}',
+    "line": '{{Ligne}}',
+    "area": '{{Aire}}',
+    "column": '{{Barre}}'
+  }
+
+  var groupingType_list = {
+    "": '{{Aucun groupement}}',
+    "sum::hour": '{{Somme par heure}}',
+    "average::hour": '{{Moyenne par heure}}',
+    "low::hour": '{{Minimum par heure}}',
+    "high::hour": '{{Maximum par heure}}',
+    "sum::day": '{{Somme par jour}}',
+    "average::day": '{{Moyenne par jour}}',
+    "low::day": '{{Minimum par jour}}',
+    "high::day": '{{Maximum par jour}}',
+    "sum::week": '{{Somme par semaine}}',
+    "average::week": '{{Moyenne par semaine}}',
+    "low::week": '{{Minimum par semaine}}',
+    "high::week": '{{Maximum par semaine}}',
+    "sum::month": '{{Somme par mois}}',
+    "average::month": '{{Moyenne par mois}}',
+    "low::month": '{{Minimum par mois}}',
+    "high::month": '{{Maximum par mois}}',
+    "sum::year": '{{Somme par année}}',
+    "average::year": '{{Moyenne par année}}',
+    "low::year": '{{Minimum par année}}',
+    "high::year": '{{Maximum par année}}'
+  }
+
+  var groupingType_header_list = {
+    "": '{{Tous}}',
+    "sum::hour": '{{Somme par heure}}',
+    "average::hour": '{{Moyenne par heure}}',
+    "low::hour": '{{Minimum par heure}}',
+    "high::hour": '{{Maximum par heure}}',
+    "sum::day": '{{Somme par jour}}',
+    "average::day": '{{Moyenne par jour}}',
+    "low::day": '{{Minimum par jour}}',
+    "high::day": '{{Maximum par jour}}',
+    "sum::week": '{{Somme par semaine}}',
+    "average::week": '{{Moyenne par semaine}}',
+    "low::week": '{{Minimum par semaine}}',
+    "high::week": '{{Maximum par semaine}}',
+    "sum::month": '{{Somme par mois}}',
+    "average::month": '{{Moyenne par mois}}',
+    "low::month": '{{Minimum par mois}}',
+    "high::month": '{{Maximum par mois}}',
+    "sum::year": '{{Somme par année}}',
+    "average::year": '{{Moyenne par année}}',
+    "low::year": '{{Minimum par année}}',
+    "high::year": '{{Maximum par année}}'
+  }
 </script>
 
 <script type="module">
@@ -111,6 +298,95 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
 
   };
 
+  var formatter_historyArchiveTime = function(cell, formatterParams, onRender) {
+    var rowData = cell.getRow().getData();
+    var value = cell.getValue()
+    if (!value || value == '')
+      return '{{Défaut}}'
+    else
+      return value + 'h'
+  }
+
+
+  var formatter_numeric = function(cell, formatterParams, onRender) {
+    const rowData = cell.getRow().getData();
+    if (rowData.subType == 'numeric') {
+      return formatterParams[cell.getValue()]
+    } else {
+      return ""
+    }
+  }
+
+  var formatter_package = function(cell, formatterParams, onRender) {
+    var rowData = cell.getRow().getData();
+    if (rowData.subType != 'numeric') {
+      return ''
+    } else {
+      var value
+      var result
+      value = cell.getValue()
+      if (!value || value == '' || value == '0')
+        return '{{Défaut}}'
+      if (value < 1) {
+        result = 60 * value
+        return result.toFixed(0) + 'm'
+      } else
+        return value + 'h'
+    }
+  }
+
+  var crossFilterEditor_package = function(cell, onRendered, success, cancel, editorParams) {
+
+    var isChecked = false;
+
+    // Création du conteneur (la boîte grise)
+    var container = document.createElement("div");
+    container.style.width = "15px";
+    container.style.height = "15px";
+    container.style.borderRadius = "2px";
+    container.style.margin = "0 auto";
+    container.style.display = "flex";
+    container.style.alignItems = "center";
+    container.style.justifyContent = "center";
+    container.style.cursor = "pointer";
+    container.style.backgroundColor = "var(--el-defaultColor)"; //"#ececec"; // Fond grisé permanent
+
+    container.style.transform = "translateY(6px)";
+
+    var tickSVG = `
+        <svg viewBox="0 0 24 24" style="fill: #333; width: 90%; height: 90%; display: none; stroke: #333; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;">
+            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"></path>
+        </svg>`;
+
+    container.innerHTML = tickSVG;
+    var svgElement = container.querySelector("svg");
+
+    container.addEventListener("click", function(e) {
+      e.stopPropagation();
+      isChecked = !isChecked;
+
+      if (isChecked) {
+        svgElement.style.display = "block";
+        success(">0");
+      } else {
+        svgElement.style.display = "none";
+        success("");
+      }
+    });
+
+    return container;
+
+  };
+
+  var crossFilterFunc_package = function(headerValue, rowValue, rowData, filterParams) {
+    // Si le filtre est actif (valeur ">0")
+    if (headerValue === ">0") {
+      return rowValue > 0;
+    }
+    // Si pas de filtre, on laisse tout passer
+    return true;
+  };
+
   //define row context menu contents
   var rowMenu = [{
     label: '{{Données historique}}',
@@ -126,11 +402,18 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
     return rowMenu
   }
 
+  const initialFilter = [{
+    field: "historyAll_count",
+    type: ">",
+    value: "0"
+  }]
+
+
   var table_restore_Y = document.getElementById('table_archiImport').getBoundingClientRect().top;
   var tableInitialized = false;
   var table_restore = new Tabulator("#table_archiImport", {
 
-    placeholder: '{{Veuillez indiquer le fichier de sauvegarde utilisé pour restorer l\'historique}}'+'<br>' + '{{(Sélecteur de fichier au dessus du tableau à gauche)}}' ,
+    placeholder: '{{Veuillez indiquer le fichier de sauvegarde utilisé pour restorer l\'historique}}' + '<br>' + '{{(Sélecteur de fichier au dessus du tableau à gauche)}}',
 
     height: document.documentElement.clientHeight - table_restore_Y - 10, // document.documentElement.clientHeight - table_restore_Y - 10,
     selectableRows: true,
@@ -142,6 +425,8 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
     },
     selectableRows: true,
     history: true,
+    index: "cmd_id",
+    initialFilter: initialFilter,
     //   initialFilter: initialFilter,
     keybindings: {},
     // Déclenche le mode édition au simple clic sur la cellule
@@ -209,7 +494,6 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
         headerFilterParams: {
           values: plugins_list
         },
-        hozAlign: "left"
       },
       {
         title: '{{objet}}',
@@ -221,7 +505,6 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
         },
         hozAlign: "left",
       },
-
       {
         title: '{{Equipement}}',
         field: "eqLogic_name",
@@ -250,87 +533,425 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
         formatterParams: subType_list,
       },
       {
-        title: "#hist",
-        hozAlign: "right",
-        field: "history_count",
-        formatter: "money",
-        formatterParams: {
-          "thousand": " ",
-          "precision": 0,
-          "symbol": ""
-        },
-        width: 60,
-        bottomCalc: "sum",
-        bottomCalcFormatter: "money",
-        bottomCalcFormatterParams: {
-          "thousand": " ",
-          "precision": 0,
-          "symbol": ""
-        }
+        title: '{{Configuration}}',
+        columns: [{
+            title: '{{Hist}}',
+            field: "isHistorized",
+            width: 50,
+            visible: false,
+            hozAlign: "center",
+            bottomCalc: "sum",
+            bottomCalcFormatter: "money",
+            bottomCalcFormatterParams: {
+              "thousand": " ",
+              "precision": 0,
+              "symbol": ""
+            },
+            formatter: "tickCross",
+            formatterParams: {
+              tickElement: "<i class='fa fa-check'></i>",
+              crossElement: "",
+            },
+            headerFilter: "tickCross",
+            headerFilterParams: {
+              "tristate": true
+            },
+            headerFilterEmptyCheck: function(value) {
+              return value === null
+            }
+          },
+          {
+            title: '{{Purge}}',
+            field: "historyPurge",
+            width: 60,
+            visible: false,
+            hozAlign: "center",
+            formatter: "lookup",
+            formatterParams: historyPurge_list,
+            headerFilter: "list",
+            headerFilterParams: {
+              values: historyPurge_header_list
+            }
+          },
+          {
+            title: "KLV",
+            field: "HistoryKeepLastValue",
+            width: 50,
+            visible: false,
+            hozAlign: "center",
+            headerTooltip: '{{Conserve au moins une valeur en historique (Keep Last Value)}}',
+            formatter: "tickCross",
+            formatterParams: {
+              tickElement: "<i class='fa fa-check'></i>",
+              crossElement: "",
+            },
+            headerFilter: "tickCross",
+            headerFilterParams: {
+              "tristate": true
+            },
+            headerFilterEmptyCheck: function(value) {
+              return value === null
+            }
+          },
+          {
+            title: '{{Uniq}}',
+            field: "historyArchNoDuplicate",
+            width: 50,
+            visible: false,
+            hozAlign: "center",
+            headerTooltip: '{{Elimine les valeurs consécutives identiques dans historyArch}}',
+            formatter: "tickCross",
+            formatterParams: {
+              tickElement: "<i class='fa fa-check'></i>",
+              crossElement: "",
+            },
+            headerFilter: "tickCross",
+            headerFilterParams: {
+              "tristate": true
+            },
+            headerFilterEmptyCheck: function(value) {
+              return value === null
+            }
+          },
+          {
+            title: '{{Délai}}',
+            field: "historyArchiveTime",
+            width: 60,
+            visible: false,
+            hozAlign: "center",
+            headerTooltip: '{{Délai avant archivage en heure}}',
+            formatter: formatter_historyArchiveTime,
+            headerFilter: "input"
+          },
+          {
+            title: '{{Cadrage}}',
+            field: "historyArchiveTimeLimit",
+            width: 110,
+            visible: false,
+            hozAlign: "center",
+            formatter: "lookup",
+            formatterParams: historyArchiveTimeLimit_list,
+            headerFilter: "list",
+            headerFilterParams: {
+              values: historyArchiveTimeLimit_header_list
+            }
+          },
+          {
+            title: '{{Lissage}}',
+            field: "historizeMode",
+            width: 70,
+            visible: false,
+            hozAlign: "center",
+            formatter: formatter_numeric,
+            formatterParams: historizeMode_list,
+            headerFilter: "list",
+            headerFilterParams: {
+              values: historizeMode_header_list
+            }
+          },
+          {
+            title: '{{Pond}}',
+            field: "SmoothTemporal",
+            headerTooltip: '{{Pondérer le calcul en fonction du temps passé sur chaque valeur}}',
+            width: 50,
+            visible: false,
+            hozAlign: "center",
+            formatter: "tickCross",
+            formatterParams: {
+              tickElement: "<i class='fa fa-check'></i>",
+              crossElement: "",
+            },
+            headerFilter: "tickCross",
+            headerFilterParams: {
+              "tristate": true
+            },
+            headerFilterEmptyCheck: function(value) {
+              return value === null
+            }
+          },
+          {
+            title: '{{Pack.}}',
+            field: "historyArchivePackage",
+            width: 50,
+            visible: false,
+            hozAlign: "center",
+            sorter: "number",
+            formatter: formatter_package,
+            headerFilter: crossFilterEditor_package,
+            headerFilterFunc: crossFilterFunc_package
+          },
+          {
+            title: '{{Rep}}',
+            field: "repeatEventManagement",
+            width: 50,
+            visible: false,
+            hozAlign: "center",
+            formatter: function(cell, formatterParams, onRender) {
+              var value = cell.getValue();
+              if (value === "always") {
+                return "<i class='fa fa-check'></i>";
+              } else {
+                return "";
+              }
+            },
+            headerFilterEmptyCheck: function(value) {
+              return value === null
+            },
+            headerFilter: "tickCross", // Utilise la croix/coche comme interface
+            headerFilterParams: {
+              tristate: true, // Active le cycle à 3 états
+              indeterminateValue: null, // État quand rien n'est sélectionné
+            },
+            headerFilterFunc: function(headerValue, rowValue, rowData, filterParams) {
+              // 1er clic : Toujours (true) -> On filtre sur "always"
+              if (headerValue === true) {
+                return rowValue === "always";
+              }
+              // 2ème clic : Croix (false) -> On filtre sur "never"
+              else if (headerValue === false) {
+                return rowValue === "never";
+              }
+              // 3ème clic : Vide (null) -> On affiche TOUT
+              else {
+                return true;
+              }
+            }
+          },
+          {
+            title: '{{Limiter}}',
+            hozAlign: "center",
+            field: "history__smooth",
+            width: 50,
+            visible: false,
+            formatter: formatter_numeric,
+            formatterParams: historySmooth_list,
+            headerFilter: "list",
+            headerFilterParams: {
+              values: historySmooth_header_list
+            }
+          }
+        ]
       },
       {
-        title: "#Arch",
-        hozAlign: "right",
-        field: "historyArch_count",
-        formatter: "money",
-        formatterParams: {
-          "thousand": " ",
-          "precision": 0,
-          "symbol": ""
-        },
-        width: 60,
-        bottomCalc: "sum",
-        bottomCalcFormatter: "money",
-        bottomCalcFormatterParams: {
-          "thousand": " ",
-          "precision": 0,
-          "symbol": ""
-        }
-      }, {
-        title: "#All",
-        hozAlign: "right",
-        field: "historyAll_count",
-        formatter: "money",
-        formatterParams: {
-          "thousand": " ",
-          "precision": 0,
-          "symbol": ""
-        },
-        width: 60,
-        bottomCalc: "sum",
-        bottomCalcFormatter: "money",
-        bottomCalcFormatterParams: {
-          "thousand": " ",
-          "precision": 0,
-          "symbol": ""
-        }
+        title: '{{Calculs}}',
+        columns: [{
+            title: '{{Formule}}',
+            field: "calculValueOffset",
+            width: 100,
+            headerFilter: "input",
+            visible: false,
+            hozAlign: "left",
+            headerTooltip: '{{#value# = valeur de la commande}}'
+          },
+          {
+            title: '{{Arr.}}',
+            field: "historizeRound",
+            width: 50,
+            headerFilter: "input",
+            visible: false,
+            hozAlign: "center",
+            headerTooltip: '{{Nombre de décimales (dans history)}}'
+          },
+          {
+            title: '{{Arch}}',
+            field: "historizeArchRound",
+            width: 50,
+            headerFilter: "input",
+            visible: false,
+            hozAlign: "center",
+            headerTooltip: '{{Nombre de décimales lors du lissage (dans historyArch)}}'
+          }
+        ]
       },
       {
-        title: '{{De}}',
-        hozAlign: "right",
-        field: "history_oldest",
-        mutator: differenceEnJours,
-        sorter: "number",
-        sorterParams: {
-          alignEmptyValues: "bottom"
-        },
-        width: 30
+        title: '{{Valeurs}}',
+        columns: [{
+            title: '{{Deny}}',
+            field: "denyValues",
+            width: 60,
+            headerFilter: "input",
+            visible: false,
+            hozAlign: "left",
+            headerTooltip: '{{Valeurs interdites}}'
+          },
+          {
+            title: '{{State}}',
+            field: "returnState",
+            width: 60,
+            headerFilter: "input",
+            visible: false,
+            hozAlign: "left",
+            headerTooltip: '{{Valeur retour d\'état}}'
+          },
+          {
+            title: '{{Time}}',
+            field: "returnStateTime",
+            width: 60,
+            headerFilter: "input",
+            visible: false,
+            hozAlign: "left",
+            headerTooltip: '{{Durée avant retour d\'état}}'
+          },
+        ]
       },
       {
-        title: '{{A}}',
-        hozAlign: "right",
-        field: "history_newest",
-        mutator: differenceEnJours,
-        sorter: "number",
-        sorterParams: {
-          alignEmptyValues: "bottom"
-        },
-        width: 30
-      }
-
+        title: '{{Affichage}}',
+        columns: [{
+            title: '{{Groupement}}',
+            field: "groupingType",
+            width: 140,
+            visible: false,
+            hozAlign: "left",
+            formatter: formatter_numeric,
+            formatterParams: groupingType_list,
+            headerFilter: "list",
+            headerFilterParams: {
+              values: groupingType_header_list
+            }
+          },
+          {
+            title: '{{Type}}',
+            field: "graphType",
+            width: 100,
+            visible: false,
+            hozAlign: "left",
+            headerTooltip: '{{Type de graphe}}',
+            formatter: formatter_numeric,
+            formatterParams: graphType_list,
+            headerFilter: "list",
+            headerFilterParams: {
+              values: graphType_header_list
+            },
+          },
+          {
+            title: '{{Var}}',
+            field: "graphDerive",
+            width: 50,
+            visible: false,
+            hozAlign: "center",
+            headerTooltip: '{{Variation}}',
+            formatter: "tickCross",
+            formatterParams: {
+              tickElement: "<i class='fa fa-check'></i>",
+              crossElement: "",
+            },
+            headerFilter: "tickCross",
+            headerFilterParams: {
+              "tristate": true
+            },
+            headerFilterEmptyCheck: function(value) {
+              return value === null
+            }
+          },
+          {
+            title: '{{Esc}}',
+            field: "graphStep",
+            width: 50,
+            visible: false,
+            hozAlign: "center",
+            headerTooltip: '{{Escalier}}',
+            formatter: "tickCross",
+            formatterParams: {
+              tickElement: "<i class='fa fa-check'></i>",
+              crossElement: "",
+            },
+            headerFilter: "tickCross",
+            headerFilterParams: {
+              "tristate": true
+            },
+            headerFilterEmptyCheck: function(value) {
+              return value === null
+            }
+          },
+        ]
+      },
+      {
+        title: '{{Stats}}',
+        columns: [{
+            title: "#hist",
+            hozAlign: "right",
+            field: "history_count",
+            sorter: "number",
+            formatter: "money",
+            formatterParams: {
+              "thousand": " ",
+              "precision": 0,
+              "symbol": ""
+            },
+            width: 60,
+            bottomCalc: "sum",
+            bottomCalcFormatter: "money",
+            bottomCalcFormatterParams: {
+              "thousand": " ",
+              "precision": 0,
+              "symbol": ""
+            },
+          },
+          {
+            title: "#Arch",
+            hozAlign: "right",
+            field: "historyArch_count",
+            sorter: "number",
+            formatter: "money",
+            formatterParams: {
+              "thousand": " ",
+              "precision": 0,
+              "symbol": ""
+            },
+            width: 60,
+            bottomCalc: "sum",
+            bottomCalcFormatter: "money",
+            bottomCalcFormatterParams: {
+              "thousand": " ",
+              "precision": 0,
+              "symbol": ""
+            }
+          }, {
+            title: "#All",
+            hozAlign: "right",
+            field: "historyAll_count",
+            sorter: "number",
+            formatter: "money",
+            formatterParams: {
+              "thousand": " ",
+              "precision": 0,
+              "symbol": ""
+            },
+            width: 60,
+            bottomCalc: "sum",
+            bottomCalcFormatter: "money",
+            bottomCalcFormatterParams: {
+              "thousand": " ",
+              "precision": 0,
+              "symbol": ""
+            }
+          },
+          {
+            title: '{{De}}',
+            hozAlign: "right",
+            field: "history_oldest",
+            mutator: differenceEnJours,
+            sorter: "number",
+            sorterParams: {
+              alignEmptyValues: "bottom"
+            },
+            width: 30
+          },
+          {
+            title: '{{A}}',
+            hozAlign: "right",
+            field: "history_newest",
+            mutator: differenceEnJours,
+            sorter: "number",
+            sorterParams: {
+              alignEmptyValues: "bottom"
+            },
+            width: 30
+          }
+        ]
+      },
     ],
     downloadEncoder: function(fileContents, mimeType) {
-
       const blob = new Blob([fileContents], {
         type: mimeType
       })
@@ -359,24 +980,23 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
     tableInitialized = true;
   });
 
-  var lastRow = null;
+  var startRow = null;
   table_restore.on("rowClick", function(e, row) {
-    let rows = table_restore.getRows();
-
-    if (e.shiftKey && lastRow) {
-      let start = rows.indexOf(lastRow);
-      let end = rows.indexOf(row);
-      if (start > end)[start, end] = [end, start];
-      for (let i = start; i <= end; i++) {
-        rows[i].select();
+    if (e.ctrlKey || e.metaKey) {  
+      if (startRow == null) {
+        startRow = row
+      } else {
+        var rows = table_restore.getRows("active");
+        var start = rows.indexOf(startRow);
+        var end = rows.indexOf(row);
+        if (start > end)[start, end] = [end, start];
+        for (let i = start; i <= end; i++) {
+          rows[i].select();
+        }
+        startRow = null;
       }
-      lastRow = null;
-    } else if (e.ctrlKey || e.metaKey) {
-      row.toggleSelect();
-    } else {
-      row.select();
-    }
-    lastRow = row;
+    } else
+      startRow = null;
   });
 
   // La fonction à exécuter APRÈS la fin du redimensionnement
@@ -441,6 +1061,22 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
     })
   });
 
+
+  document.getElementById('bt_restore_Filter').addEventListener('click', function(event) {
+    event.preventDefault();
+
+    const texteDuBouton = document.getElementById('bt_restore_FilterText');
+    if (this.classList.contains('all')) {
+      this.classList.remove('all');
+      texteDuBouton.textContent = '{{Tous}}';
+      table_restore.setFilter(initialFilter);
+    } else {
+      this.classList.add('all');
+      texteDuBouton.textContent = '{{Avec historique}}';
+      table_restore.clearFilter();
+    }
+
+  });
 
   /********************************************************
    * Import du fichier
@@ -807,18 +1443,54 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
       display_message('{{Préparation de l\'affichage des données chargées}}')
 
       var sql = ''
-      sql = "select cmd_id as cmd_id, eqLogic.eqType_name as plugin, object.name as object_name, eqLogic.name as eqLogic_name, cmd.name as cmd_name, cmd.subType as subType,sum(hist.history_count) as history_count, sum(hist.historyArch_count) as historyArch_count, sum(hist.historyAll_count) as historyAll_count, min(hist.oldest) as history_oldest, max(hist.newest) as history_newest "
-      sql += "from ( "
-      sql += "SELECT cmd_id, count(*) as history_count, 0 as historyArch_count, count(*) as historyAll_count, min(datetime) as oldest, max(datetime) as newest from history group by cmd_id "
-      sql += "union "
-      sql += "SELECT cmd_id, 0 as history_count, count(*) as historyArch_count, count(*) as historyAll_count, min(datetime) as oldest, max(datetime) as newest from historyArch group by cmd_id) "
-      sql += "as hist "
-      sql += "left join cmd on hist.cmd_id = cmd.id "
-      sql += "left join eqLogic on eqLogic.id = cmd.eqLogic_id "
-      sql += "left join object on object.id = eqLogic.object_id "
-      sql += "group by cmd_id "
-      sql += "order by plugin, object.name, eqlogic.name, cmd.name "
 
+
+      sql = `
+    SELECT 
+    cmd.id AS cmd_id, 
+    eqLogic.eqType_name AS plugin, 
+    object.name AS object_name, 
+    eqLogic.name AS eqLogic_name, 
+    cmd.name AS cmd_name, 
+    cmd.subType AS subType,
+    cmd.IsHistorized AS isHistorized,
+    IF(json_valid(cmd.configuration),COALESCE(json_extract(cmd.configuration, '$.historyArchiveTime'),''),'') AS historyArchiveTime,
+    IF(json_valid(cmd.configuration),COALESCE(json_extract(cmd.configuration,'$.historyArchiveTimeLimit'),''),'') AS historyArchiveTimeLimit,
+    IF(cmd.subType='numeric',IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.historizeMode'),'none'),'none'),'') AS historizeMode, 
+    IF(cmd.subType='numeric',IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.SmoothTemporal'),'0'),'0'),'') AS SmoothTemporal, 
+    IF(cmd.subType='numeric',IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.historyArchivePackage'),''),''),'') AS historyArchivePackage, 
+    IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.historyPurge'),''),'') AS historyPurge, 
+    IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.HistoryKeepLastValue'),'0'),'0') AS HistoryKeepLastValue, 
+    IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.repeatEventManagement'),'never'),'never') AS repeatEventManagement, 
+    IF(cmd.subType='numeric',IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.history::smooth'),'-1'),'-1'),'') AS 'history__smooth', 
+    IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.historyArchNoDuplicate'),'0'),'0') AS historyArchNoDuplicate, 
+    IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.calculValueOffset'),''),'') AS calculValueOffset, 
+    IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.historizeRound'),''),'') AS historizeRound, 
+    IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.historizeArchRound'),''),'') AS historizeArchRound,
+    IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.denyValues'),''),'') AS denyValues,
+    IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.returnState'),''),'') AS returnState,
+    IF(json_valid(cmd.configuration),COALESCE(JSON_EXTRACT(cmd.configuration,'$.returnStateTime'),''),'') AS returnStateTime,
+    IF(json_valid(cmd.display),COALESCE(JSON_EXTRACT(cmd.display,'$.groupingType'),''),'') AS groupingType,
+    IF(json_valid(cmd.display),COALESCE(JSON_EXTRACT(cmd.display,'$.graphType'),''),'') AS graphType,
+    IF(json_valid(cmd.display),COALESCE(JSON_EXTRACT(cmd.display,'$.graphDerive'),'0'),'') AS graphDerive,
+    IF(json_valid(cmd.display),COALESCE(JSON_EXTRACT(cmd.display,'$.graphStep'),'0'),'') AS graphStep,
+    COALESCE(SUM(hist.history_count), 0) AS history_count, 
+    COALESCE(SUM(hist.historyArch_count), 0) AS historyArch_count, 
+    COALESCE(SUM(hist.historyAll_count), 0) AS historyAll_count, 
+    MIN(hist.oldest) AS history_oldest, 
+    MAX(hist.newest) AS history_newest 
+FROM cmd
+LEFT JOIN eqLogic ON eqLogic.id = cmd.eqLogic_id 
+LEFT JOIN object ON object.id = eqLogic.object_id 
+LEFT JOIN (
+    SELECT cmd_id, COUNT(*) AS history_count, 0 AS historyArch_count, COUNT(*) AS historyAll_count, MIN(datetime) AS oldest, MAX(datetime) AS newest FROM history GROUP BY cmd_id 
+    UNION ALL
+    SELECT cmd_id, 0 AS history_count, COUNT(*) AS historyArch_count, COUNT(*) AS historyAll_count, MIN(datetime) AS oldest, MAX(datetime) AS newest FROM historyArch GROUP BY cmd_id
+) AS hist ON hist.cmd_id = cmd.id 
+where cmd.type='info'
+GROUP BY cmd.id 
+ORDER BY plugin, object_name, eqLogic_name, cmd_name;
+      `
       var result
       try {
         result = await execSql(sql)
@@ -867,12 +1539,14 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
         }
       });
 
+
       var column = table_restore.getColumn("subType");
       column.updateDefinition({
         headerFilterParams: {
           values: subType_list
         }
       });
+
       display_message('{{Données extraites}}')
 
       table_restore.setData(tableData)
@@ -1018,6 +1692,26 @@ require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
     var tableData = extract_history(in_clause, ExportFormat)
 
   });
+
+  const bt_monitor_display = document.querySelectorAll('.bt_monitor_display');
+  bt_monitor_display.forEach(bouton => {
+    bouton.addEventListener('click', SelectDisplay);
+  });
+
+  function SelectDisplay(e) {
+    event.preventDefault();
+    const bouton = e.target;
+
+    const typedata = event.currentTarget.dataset.typedata;
+    var cols = table_restore.getColumns(true)
+    table_restore.blockRedraw();
+    for (const column of cols) {
+      if (column.getDefinition().title == typedata)
+        column.toggle()
+    }
+    table_restore.restoreRedraw();
+    table_restore.redraw()
+  }
 
   document.getElementById('bt_restore_Data').addEventListener('click', function(event) {
     event.preventDefault();

@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__FILE__) . '/../../core/class/archiplus.class.php';
-// Last Modified : 2026/02/14 11:45:27
+// Last Modified : 2026/04/07 08:29:19
 
 /* This file is part of Jeedom.
 *
@@ -421,24 +421,23 @@ const cmdsIndex = cmds.reduce((acc, cmd) => {
     tableInitialized = true;
   });
 
-  var lastRow = null;
+  var startRow = null;
   table_import.on("rowClick", function(e, row) {
-    let rows = table_import.getRows();
-
-    if (e.shiftKey && lastRow) {
-      let start = rows.indexOf(lastRow);
-      let end = rows.indexOf(row);
-      if (start > end)[start, end] = [end, start];
-      for (let i = start; i <= end; i++) {
-        rows[i].select();
+    if (e.ctrlKey || e.metaKey) {  
+      if (startRow == null) {
+        startRow = row
+      } else {
+        var rows = table_import.getRows("active");
+        var start = rows.indexOf(startRow);
+        var end = rows.indexOf(row);
+        if (start > end)[start, end] = [end, start];
+        for (let i = start; i <= end; i++) {
+          rows[i].select();
+        }
+        startRow = null;
       }
-      lastRow = null;
-    } else if (e.ctrlKey || e.metaKey) {
-      row.toggleSelect();
-    } else {
-      row.select();
-    }
-    lastRow = row;
+    } else
+      startRow = null;
   });
 
   // La fonction à exécuter APRÈS la fin du redimensionnement
