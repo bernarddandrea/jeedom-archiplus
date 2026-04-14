@@ -1,5 +1,5 @@
 <?php
-// Last Modified : 2026/04/06 11:51:26
+// Last Modified : 2026/04/14 10:54:56
 
 require_once __DIR__  . '/../../../../core/php/core.inc.php';
 
@@ -215,11 +215,13 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                 // ===============================================================
                 // TRANSFERT DE history VERS historyArch JUSQU'A $archiveDatetime
                 // ===============================================================
+                $delete_history = true;
                 if (!$JEEDOM_INTERNAL_CONFIG['cmd']['type']['info']['subtype'][$cmd->getSubType()]['isHistorized']['canBeSmooth'] || $cmd->getConfiguration('historizeMode', 'avg') == 'none') {
                     // --------------
                     // PAS DE LISSAGE
                     // --------------
                     if (config::byKey('history2historyArch_only_smooth', 'archiplus', '0') == '1') {
+                        $delete_history = false;
                         log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Pas de lissage et pas de transfert de history vers historyArch', __FILE__));
                     } else {
                         log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Pas de lissage : transfert de history vers historyArch jusqu au ', __FILE__)  . ' ' . $archiveDatetime);
@@ -369,17 +371,18 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                 // ===========================================================================
                 // SUPPRESSION DES ENREGISTREMENTS TRANSFERES DE history VERS historyArch
                 // ===========================================================================
-                $values = array(
-                    'cmd_id' => $cmd_id,
-                    'archiveTime' => $archiveDatetime
-                );
-                $sql = 'DELETE FROM history
+                if ($delete_history == true) {
+                    $values = array(
+                        'cmd_id' => $cmd_id,
+                        'archiveTime' => $archiveDatetime
+                    );
+                    $sql = 'DELETE FROM history
                 WHERE `datetime` < :archiveTime
                 AND cmd_id=:cmd_id';
-                DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
+                    DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
 
-                archiplus::history_stats($cmd_id);
-
+                    archiplus::history_stats($cmd_id);
+                }
                 // ===========================================================================
                 // SUPPRESSION DANS historyArch DES VALEURS CONSECUTIVES IDENTIQUES 
                 // ===========================================================================
