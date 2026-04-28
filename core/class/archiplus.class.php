@@ -1,5 +1,5 @@
 <?php
-// Last Modified : 2026/04/14 10:54:56
+// Last Modified : 2026/04/28 08:55:10
 
 require_once __DIR__  . '/../../../../core/php/core.inc.php';
 
@@ -844,7 +844,7 @@ order by object_name,eqLogic_name,cmd_name,datetime desc
 
         // ajoute si nécessaire l'entrée correspondant au départ de la période
         if (count($histories) > 0) {
-            if ($histories[0]->getDatetime() != $startTime) {
+            if ($histories[0]->getDatetime() != $_startTime) {
                 $startHistory = self::byCmdIdAtDatetime($_cmd_id, $_startTime);
                 if (is_object($startHistory))
                     $histories = array_merge(array($startHistory), $histories);
