@@ -1,5 +1,5 @@
 <?php
-// Last Modified : 2026/04/07 08:23:40
+// Last Modified : 2026/06/15 14:47:36
 
 /* This file is part of Jeedom.
 *
@@ -318,12 +318,24 @@ $objects_data .= '};';
     "high::year": '{{Maximum par année}}'
   }
 
-  var formatter_numeric = function(cell, formatterParams, onRender) {
+  var formatter_numeric_list = function(cell, formatterParams, onRender) {
     const rowData = cell.getRow().getData();
     if (rowData.subType == 'numeric') {
       return formatterParams[cell.getValue()]
     } else {
       return ""
+    }
+  }
+
+  var formatter_numeric = function(cell, formatterParams, onRender) {
+    const rowData = cell.getRow().getData();
+
+    if (rowData.subType == 'numeric') {
+      let val = cell.getValue();
+      // On s'assure d'afficher le 0, tout en gérant les vrais "vides" (null/undefined)
+      return (val !== null && val !== undefined) ? val : "";
+    } else {
+      return "";
     }
   }
 
@@ -926,10 +938,10 @@ $objects_data .= '};';
     var element = row.getElement();
     if (element.classList.contains("tabulator-calcs") ||
       element.classList.contains("tabulator-footer-contents")) {
-      return; 
+      return;
     }
 
-    var rowData = row.getData(); 
+    var rowData = row.getData();
     var fieldList = table_monitor.getColumns().map(function(columnComponent) {
       return columnComponent.getField();
     });
@@ -1271,7 +1283,7 @@ $objects_data .= '};';
             width: 70,
             hozAlign: "center",
             editable: editable_numeric,
-            formatter: formatter_numeric,
+            formatter: formatter_numeric_list,
             formatterParams: historizeMode_list,
             editor: "list",
             editorParams: {
@@ -1401,7 +1413,7 @@ $objects_data .= '};';
             field: "history__smooth",
             width: 50,
             editable: editable_numeric,
-            formatter: formatter_numeric,
+            formatter: formatter_numeric_list,
             formatterParams: history__smooth_list,
             editor: "list",
             editorParams: {
@@ -1544,7 +1556,7 @@ $objects_data .= '};';
             visible: false,
             hozAlign: "left",
             editable: editable_numeric,
-            formatter: formatter_numeric,
+            formatter: formatter_numeric_list,
             formatterParams: groupingType_list,
             editor: "list",
             editorParams: {
@@ -1569,7 +1581,7 @@ $objects_data .= '};';
             headerTooltip: '{{Type de graphe}}',
 
             editable: editable_numeric,
-            formatter: formatter_numeric,
+            formatter: formatter_numeric_list,
             formatterParams: graphType_list,
             editor: "list",
             editorParams: {
