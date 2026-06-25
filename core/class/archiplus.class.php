@@ -1,5 +1,5 @@
 <?php
-// Last Modified : 2026/04/28 08:55:10
+// Last Modified : 2026/06/25 18:35:46
 
 require_once __DIR__  . '/../../../../core/php/core.inc.php';
 
@@ -152,9 +152,10 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                         $purgeTime = $archiveDatetime;
                 }
 
-                $round = $cmd->getConfiguration('historizeArchRound', $cmd->getConfiguration('historizeRound', ''));
-                if (!is_numeric($round))
+                $round = (is_numeric($cmd->getConfiguration('historizeRound'))) ? intval($cmd->getConfiguration('historizeRound')) : 2;
+                if ($round < 0 || $round > 12) {
                     $round = 2;
+                }
 
                 log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Parametres', __FILE__)   . ': historyArchiveTime --> ' . $historyArchiveTime . ' heure(s)  - historyArchiveTimeLimit --> ' . str_replace(':i:', '_i_', $historyArchiveTimeLimit) . ' - archiveDatetime --> ' . $archiveDatetime);
                 log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .   __('Parametres', __FILE__)  . ': historyPurge --> ' . $cmd->getConfiguration('historyPurge', config::byKey('historyPurge')) . ' - historyArchiveTimeLimit --> ' . str_replace(':i:', '_i_', $historyArchiveTimeLimit) .  ' - archiveDatetime --> ' . $archiveDatetime . ' - purgeTime --> ' .  $purgeTime . ' - Round --> ' . $round);
@@ -271,7 +272,9 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                     // LISSAGE ( avg, min ou max)
                     // --------------------------
                     $mode = $cmd->getConfiguration('historizeMode', 'avg');
-
+                    if (!in_array($mode, array('avg', 'min', 'max'))) {
+                        $mode = 'avg';
+                    }
                     $SmoothTemporal = $cmd->getConfiguration('SmoothTemporal', '0');
 
                     log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Lissage ', __FILE__) . ' ' . $mode . ($SmoothTemporal == '1' ? ' ' . __('(avec pondération)', __FILE__) : '') . ' : ' . __('transfert de history vers historyArch avec regroupement jusqu au', __FILE__)  . ' ' . $archiveDatetime . ' ' . __('par intervalles de', __FILE__)  . ' ' . $historyArchivePackage . ' ' . __('minutes', __FILE__));
