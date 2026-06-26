@@ -1,5 +1,5 @@
 <?php
-// Last Modified : 2026/06/25 18:35:46
+// Last Modified : 2026/06/26 08:49:20
 
 require_once __DIR__  . '/../../../../core/php/core.inc.php';
 
@@ -151,8 +151,9 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                     if ($archiveDatetime < $purgeTime)
                         $purgeTime = $archiveDatetime;
                 }
-
-                $round = (is_numeric($cmd->getConfiguration('historizeRound'))) ? intval($cmd->getConfiguration('historizeRound')) : 2;
+                
+                $round = $cmd->getConfiguration('historizeArchRound', 'historizeRound');
+                $round = (is_numeric($round)) ? intval($round) : 2;
                 if ($round < 0 || $round > 12) {
                     $round = 2;
                 }
