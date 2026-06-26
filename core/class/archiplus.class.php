@@ -1,5 +1,5 @@
 <?php
-// Last Modified : 2026/06/26 08:49:20
+// Last Modified : 2026/06/26 10:51:37
 
 require_once __DIR__  . '/../../../../core/php/core.inc.php';
 
@@ -151,7 +151,7 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                     if ($archiveDatetime < $purgeTime)
                         $purgeTime = $archiveDatetime;
                 }
-                
+
                 $round = $cmd->getConfiguration('historizeArchRound', 'historizeRound');
                 $round = (is_numeric($round)) ? intval($round) : 2;
                 if ($round < 0 || $round > 12) {
@@ -391,7 +391,7 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                 // SUPPRESSION DANS historyArch DES VALEURS CONSECUTIVES IDENTIQUES 
                 // ===========================================================================
                 if ($cmd->getConfiguration('historyArchNoDuplicate', '0') == '1') {
-                    log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Suppression des valeurs consécutives identiques', __FILE__));
+                    log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Suppression des valeurs consécutives identiques dans historyArch', __FILE__));
                     $values = array(
                         'cmd_id' => $cmd_id
                     );
@@ -413,7 +413,38 @@ WHERE h.value = check_table.prev_value and h.cmd_id=:cmd_id
 
                     $row_count = row_count();
                     if ($row_count > 0)
-                        log::add('archiplus', 'info', '- ' .  (string) $row_count . ' historyArch ' . __('supprimés', __FILE__));
+                        log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .  (string) $row_count . ' historyArch ' . __('supprimés', __FILE__));
+                    archiplus::history_stats($cmd_id);
+                }
+
+                // ===========================================================================
+                // SUPPRESSION DANS history DES VALEURS CONSECUTIVES IDENTIQUES
+                // SI IL N Y A PAS DE TRANSFERT VERS history_arch
+                // ===========================================================================
+                if ($cmd->getConfiguration('historyArchNoDuplicate', '0') == '1' && $delete_history == false) {
+                    log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Suppression des valeurs consécutives identiques dans history', __FILE__));
+                    $values = array(
+                        'cmd_id' => $cmd_id
+                    );
+                    $sql = '
+DELETE h FROM history h
+JOIN (
+    SELECT 
+        cmd_id, 
+        datetime,
+        LAG(value) OVER (PARTITION BY cmd_id ORDER BY datetime) as prev_value,
+        value
+    FROM history where history.cmd_id=:cmd_id
+) as check_table 
+ON h.cmd_id = check_table.cmd_id 
+AND h.datetime = check_table.datetime
+WHERE h.value = check_table.prev_value and h.cmd_id=:cmd_id
+';
+                    DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
+
+                    $row_count = row_count();
+                    if ($row_count > 0)
+                        log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .  (string) $row_count . ' history ' . __('supprimés', __FILE__));
                     archiplus::history_stats($cmd_id);
                 }
             } catch (\Exception $e) {
