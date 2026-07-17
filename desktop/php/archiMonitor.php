@@ -1,5 +1,5 @@
 <?php
-// Last Modified : 2026/06/15 14:47:36
+// Last Modified : 2026/06/26 18:31:02
 
 /* This file is part of Jeedom.
 *
@@ -55,9 +55,9 @@ foreach ($cmds as $cmd) {
   $data .= 'historyPurge: "' . $cmd['historyPurge'] . '",';
   $data .= 'HistoryKeepLastValue: "' . $cmd['HistoryKeepLastValue'] . '",';
   $data .= 'repeatEventManagement: "' . $cmd['repeatEventManagement'] . '",';
-  $data .= 'history__smooth: "' . $cmd['history__smooth']  . '",';
+  $history__smooth = $cmd['history__smooth'] != '' ? $cmd['history__smooth'] : '-1';
+  $data .= 'history__smooth: "' . $history__smooth . '",';
   $data .= 'historyArchNoDuplicate: "' . $cmd['historyArchNoDuplicate'] . '",';
-
   $data .= 'calculValueOffset: "' . $cmd['calculValueOffset']  . '",';
   $data .= 'historizeRound: "' . $cmd['historizeRound']  . '",';
   $data .= 'historizeArchRound: "' . $cmd['historizeArchRound']  . '",';
@@ -174,7 +174,6 @@ $objects_data .= '};';
     "none": '{{Aucun}}'
   }
 
-
   var historizeMode_header_list = {
     "": '{{Tous}}',
     "avg": '{{Moyenne}}',
@@ -208,7 +207,6 @@ $objects_data .= '};';
     "-3 years": '{{3 ans}}',
     "never": '{{Jamais}}'
   }
-
 
   var history__smooth_select = [{
       value: "-1",
