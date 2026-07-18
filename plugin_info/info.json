@@ -11,7 +11,7 @@
 	},
 	"licence": "AGPL",
 	"author": "bernard.dandrea",
-	"require": "4.4",
+	"require": "4.6",
 	"user": "admin",
 	"category": "monitoring",
 	"hasDependency": false,
