@@ -1,4 +1,4 @@
-/* Tabulator v6.3.1 (c) Oliver Folkerd 2025 */
+/* Tabulator v6.5.2 (c) Oliver Folkerd 2026 */
 class CoreFeature{
 
 	constructor(table){
@@ -46,6 +46,7 @@ class CoreFeature{
 	//////////////// Layout  /////////////////
 	//////////////////////////////////////////
 
+	/** @returns {("fitData" | "fitDataFill" | "fitDataTable" | "fitDataStretch" | "fitColumns")} */
 	layoutMode(){
 		return this.table.modules.layout.getMode();
 	}
@@ -408,13 +409,23 @@ let Popup$1 = class Popup extends CoreFeature{
 					case "bottom":
 						this.element.style.top = (parseInt(this.element.style.top) - this.element.offsetHeight - parentEl.offsetHeight - 1) + "px";
 						break;
-					
+
 					default:
 						this.element.style.top = (parseInt(this.element.style.top) - this.element.offsetHeight + parentEl.offsetHeight + 1) + "px";
 				}
-				
+
 			}else {
-				this.element.style.height = offsetHeight + "px";
+				let menuHeight = this.element.offsetHeight;
+				if(menuHeight > offsetHeight){
+					this.element.style.top = "0px";
+					this.element.style.height = offsetHeight + "px";
+				}else {
+					let newTop = y - menuHeight;
+					if(newTop < 0){
+						newTop = offsetHeight - menuHeight;
+					}
+					this.element.style.top = newTop + "px";
+				}
 			}
 		}
 	}
@@ -447,8 +458,9 @@ let Popup$1 = class Popup extends CoreFeature{
 		return this;
 	}
 	
+	/** @param {KeyboardEvent} e */
 	_escapeCheck(e){
-		if(e.keyCode == 27){
+		if(e.key == 27){
 			this.hide();
 		}
 	}
@@ -3398,15 +3410,12 @@ class Row extends CoreFeature{
 			}
 			
 			newRowData = this.chain("row-data-changing", [this, tempData, updatedData], null, updatedData);
-			
-			//set data
-			for (let attrname in newRowData) {
-				this.data[attrname] = newRowData[attrname];
-			}
-			
-			this.dispatch("row-data-save-after", this);
-			
-			//update affected cells only
+
+			// compute cells to update
+			// This must be done prior to updating the row data otherwise uninitialized cells get
+			// generated directly with the updated data, which prevents the run of callbacks
+			// registered on cells updates (e.g. mutators)
+			const cellsToUpdate = [];
 			for (let attrname in updatedData) {
 				
 				let columns = this.table.columnManager.getColumnsByFieldRoot(attrname);
@@ -3417,15 +3426,27 @@ class Row extends CoreFeature{
 					if(cell){
 						let value = column.getFieldValue(newRowData);
 						if(cell.getValue() !== value){
-							cell.setValueProcessData(value);
-							
-							if(visible){
-								cell.cellRendered();
-							}
+							cellsToUpdate.push([cell, value]);
 						}
 					}
 				});
 			}
+			
+			//set data
+			for (let attrname in newRowData) {
+				this.data[attrname] = newRowData[attrname];
+			}
+			
+			this.dispatch("row-data-save-after", this);
+			
+			//update affected cells only
+			cellsToUpdate.forEach(([cell, value]) => {
+				cell.setValueProcessData(value);
+							
+				if(visible){
+					cell.cellRendered();
+				}
+			});
 			
 			//Partial reinitialization if visible
 			if(visible){
@@ -4105,7 +4126,7 @@ class ColumnCalcs extends Module{
 
 			if(hasDataTreeColumnCalcs && row.modules.dataTree?.open){
 				this.rowsToData(dataTree.getFilteredTreeChildren(row)).forEach(dataRow =>{
-					data.push(row);
+					data.push(dataRow);
 				});
 			}
 		});
@@ -4470,11 +4491,11 @@ class DataTree extends Module{
 
 		var children = isArray || (!isArray && typeof childArray === "object" && childArray !== null);
 
-		if(!children && row.modules.dataTree && row.modules.dataTree.branchEl){
+		if(!children && row.modules.dataTree && row.modules.dataTree.branchEl && row.modules.dataTree.branchEl.parentNode){
 			row.modules.dataTree.branchEl.parentNode.removeChild(row.modules.dataTree.branchEl);
 		}
 
-		if(!children && row.modules.dataTree && row.modules.dataTree.controlEl){
+		if(!children && row.modules.dataTree && row.modules.dataTree.controlEl && row.modules.dataTree.controlEl.parentNode){
 			row.modules.dataTree.controlEl.parentNode.removeChild(row.modules.dataTree.controlEl);
 		}
 
@@ -5416,7 +5437,7 @@ function maskInput(el, options){
 		var index = el.value.length,
 		char = e.key;
 
-		if(e.keyCode > 46 && !e.ctrlKey && !e.metaKey){
+		if(e.key.length === 1 && !e.ctrlKey && !e.metaKey){
 			if(index >= mask.length){
 				e.preventDefault();
 				e.stopPropagation();
@@ -5456,7 +5477,7 @@ function maskInput(el, options){
 	});
 
 	el.addEventListener("keyup", (e) => {
-		if(e.keyCode > 46){
+		if(e.key.length === 1){
 			if(options.maskAutoFill){
 				fillSymbols(el.value.length);
 			}
@@ -5525,18 +5546,18 @@ function input(cell, onRendered, success, cancel, editorParams){
 
 	//submit new value on enter
 	input.addEventListener("keydown", function(e){
-		switch(e.keyCode){
-			// case 9:
-			case 13:
+		switch(e.key){
+			// case "Tab":
+			case "Enter":
 				onChange();
 				break;
 
-			case 27:
+			case "Escape":
 				cancel();
 				break;
 
-			case 35:
-			case 36:
+			case "End":
+			case "Home":
 				e.stopPropagation();
 				break;
 		}
@@ -5630,19 +5651,19 @@ function textarea$1(cell, onRendered, success, cancel, editorParams){
 
 	input.addEventListener("keydown", function(e){
 
-		switch(e.keyCode){
+		switch(e.key){
 
-			case 13:
+			case "Enter":
 				if(e.shiftKey && editorParams.shiftEnterSubmit){
 					onChange();
 				}
 				break;
 
-			case 27:
+			case "Escape":
 				cancel();
 				break;
 
-			case 38: //up arrow
+			case "ArrowUp":
 				if(vertNav == "editor" || (vertNav == "hybrid" && input.selectionStart)){
 					e.stopImmediatePropagation();
 					e.stopPropagation();
@@ -5650,15 +5671,15 @@ function textarea$1(cell, onRendered, success, cancel, editorParams){
 
 				break;
 
-			case 40: //down arrow
+			case "ArrowDown":
 				if(vertNav == "editor" || (vertNav == "hybrid" && input.selectionStart !== input.value.length)){
 					e.stopImmediatePropagation();
 					e.stopPropagation();
 				}
 				break;
 
-			case 35:
-			case 36:
+			case "End":
+			case "Home":
 				e.stopPropagation();
 				break;
 		}
@@ -5748,26 +5769,26 @@ function number$1(cell, onRendered, success, cancel, editorParams){
 
 	//submit new value on enter
 	input.addEventListener("keydown", function(e){
-		switch(e.keyCode){
-			case 13:
-			// case 9:
+		switch(e.key){
+			case "Enter":
+			// case "Tab":
 				onChange();
 				break;
 
-			case 27:
+			case "Escape":
 				cancel();
 				break;
 
-			case 38: //up arrow
-			case 40: //down arrow
+			case "ArrowUp":
+			case "ArrowDown":
 				if(vertNav == "editor"){
 					e.stopImmediatePropagation();
 					e.stopPropagation();
 				}
 				break;
 
-			case 35:
-			case 36:
+			case "End":
+			case "Home":
 				e.stopPropagation();
 				break;
 		}
@@ -5847,13 +5868,13 @@ function range(cell, onRendered, success, cancel, editorParams){
 	
 	//submit new value on enter
 	input.addEventListener("keydown", function(e){
-		switch(e.keyCode){
-			case 13:
-			// case 9:
+		switch(e.key){
+			case "Enter":
+			// case "Tab":
 				onChange();
 				break;
 			
-			case 27:
+			case "Escape":
 				cancel();
 				break;
 		}
@@ -5877,6 +5898,8 @@ function date$1(cell, onRendered, success, cancel, editorParams){
 		
 		if(DT.isDateTime(value)){
 			newDatetime = value;
+		}else if(inputFormat === "x"){
+			newDatetime = DT.fromMillis(value);
 		}else if(inputFormat === "iso"){
 			newDatetime = DT.fromISO(String(value));
 		}else {
@@ -5947,6 +5970,10 @@ function date$1(cell, onRendered, success, cancel, editorParams){
 						value = luxDate;
 						break;
 
+					case "x":
+						value = luxDate.toMillis();
+						break;
+						
 					case "iso":
 						value = luxDate.toISO();
 						break;
@@ -5973,23 +6000,23 @@ function date$1(cell, onRendered, success, cancel, editorParams){
 	
 	//submit new value on enter
 	input.addEventListener("keydown", function(e){
-		switch(e.keyCode){
-			// case 9:
-			case 13:
+		switch(e.key){
+			// case "Tab":
+			case "Enter":
 				onChange();
 				break;
 			
-			case 27:
+			case "Escape":
 				cancel();
 				break;
 			
-			case 35:
-			case 36:
+			case "End":
+			case "Home":
 				e.stopPropagation();
 				break;
 			
-			case 38: //up arrow
-			case 40: //down arrow
+			case "ArrowUp":
+			case "ArrowDown":
 				if(vertNav == "editor"){
 					e.stopImmediatePropagation();
 					e.stopPropagation();
@@ -6034,6 +6061,8 @@ function time$1(cell, onRendered, success, cancel, editorParams){
 		if(DT){
 			if(DT.isDateTime(cellValue)){
 				newDatetime = cellValue;
+			}else if(inputFormat === "x"){
+				newDatetime = DT.fromMillis(cellValue);
 			}else if(inputFormat === "iso"){
 				newDatetime = DT.fromISO(String(cellValue));
 			}else {
@@ -6074,6 +6103,10 @@ function time$1(cell, onRendered, success, cancel, editorParams){
 						value = luxTime;
 						break;
 
+					case "x":
+						value = luxTime.toMillis();
+						break;
+					
 					case "iso":
 						value = luxTime.toISO();
 						break;
@@ -6100,23 +6133,23 @@ function time$1(cell, onRendered, success, cancel, editorParams){
 	
 	//submit new value on enter
 	input.addEventListener("keydown", function(e){
-		switch(e.keyCode){
-			// case 9:
-			case 13:
+		switch(e.key){
+			// case "Tab":
+			case "Enter":
 				onChange();
 				break;
 			
-			case 27:
+			case "Escape":
 				cancel();
 				break;
 			
-			case 35:
-			case 36:
+			case "End":
+			case "Home":
 				e.stopPropagation();
 				break;
 
-			case 38: //up arrow
-			case 40: //down arrow
+			case "ArrowUp":
+			case "ArrowDown":
 				if(vertNav == "editor"){
 					e.stopImmediatePropagation();
 					e.stopPropagation();
@@ -6161,6 +6194,8 @@ function datetime$2(cell, onRendered, success, cancel, editorParams){
 		if(DT){
 			if(DT.isDateTime(cellValue)){
 				newDatetime = cellValue;
+			}else if(inputFormat === "x"){
+				newDatetime = DT.fromMillis(cellValue);	
 			}else if(inputFormat === "iso"){
 				newDatetime = DT.fromISO(String(cellValue));
 			}else {
@@ -6200,6 +6235,10 @@ function datetime$2(cell, onRendered, success, cancel, editorParams){
 						value = luxDateTime;
 						break;
 
+					case "x":
+						value = luxDateTime.toMillis();
+						break;
+					
 					case "iso":
 						value = luxDateTime.toISO();
 						break;
@@ -6226,23 +6265,23 @@ function datetime$2(cell, onRendered, success, cancel, editorParams){
 	
 	//submit new value on enter
 	input.addEventListener("keydown", function(e){
-		switch(e.keyCode){
-			// case 9:
-			case 13:
+		switch(e.key){
+			// case "Tab":
+			case "Enter":
 				onChange();
 				break;
 			
-			case 27:
+			case "Escape":
 				cancel();
 				break;
 			
-			case 35:
-			case 36:
+			case "End":
+			case "Home":
 				e.stopPropagation();
 				break;
 
-			case 38: //up arrow
-			case 40: //down arrow
+			case "ArrowUp":
+			case "ArrowDown":
 				if(vertNav == "editor"){
 					e.stopImmediatePropagation();
 					e.stopPropagation();
@@ -6532,35 +6571,35 @@ let Edit$1 = class Edit{
 	}
 	
 	_inputKeyDown(e){
-		switch(e.keyCode){
+		switch(e.key){
 			
-			case 38: //up arrow
+			case "ArrowUp":
 				this._keyUp(e);
 				break;
 			
-			case 40: //down arrow
+			case "ArrowDown":
 				this._keyDown(e);
 				break;
 			
-			case 37: //left arrow
-			case 39: //right arrow
+			case "ArrowLeft":
+			case "ArrowRight":
 				this._keySide(e);
 				break;
 			
-			case 13: //enter
+			case "Enter":
 				this._keyEnter();
 				break;
 			
-			case 27: //escape
+			case "Escape":
 				this._keyEsc();
 				break;
 			
-			case 36: //home
-			case 35: //end
+			case "Home":
+			case "End":
 				this._keyHomeEnd(e);
 				break;
 			
-			case 9: //tab
+			case "Tab":
 				this._keyTab(e);
 				break;
 			
@@ -6570,13 +6609,13 @@ let Edit$1 = class Edit{
 	}
 	
 	_inputKeyUp(e){
-		switch(e.keyCode){
-			case 38: //up arrow
-			case 37: //left arrow
-			case 39: //up arrow
-			case 40: //right arrow
-			case 13: //enter
-			case 27: //escape
+		switch(e.key){
+			case "ArrowUp":
+			case "ArrowLeft":
+			case "ArrowRight":
+			case "ArrowDown":
+			case "Enter":
+			case "Escape":
 				break;
 			
 			default:
@@ -6663,7 +6702,11 @@ let Edit$1 = class Edit{
 			this._resolveValue(true);
 		}else {
 			if(this.focusedItem){
-				this._chooseItem(this.focusedItem);
+				if(this.isFilter && !this.params.multiselect && this.focusedItem.selected){
+					this._resolveValue();
+				}else {
+					this._chooseItem(this.focusedItem);
+				}
 			}
 		}
 	}
@@ -6685,8 +6728,8 @@ let Edit$1 = class Edit{
 			e.preventDefault();
 			// }
 			
-			if(e.keyCode >= 38 && e.keyCode <= 90){
-				this._scrollToValue(e.keyCode);
+			if(e.key.length === 1){
+				this._scrollToValue(e.key.toUpperCase().charCodeAt(0));
 			}
 		}
 	}
@@ -6908,6 +6951,10 @@ let Edit$1 = class Edit{
 			this.lastAction = "typing";
 		}
 		
+		if(this.params.multiselect) {
+			this.initialValues = null;
+		}
+		
 		this.data = data;
 		
 		return data;    
@@ -6931,7 +6978,19 @@ let Edit$1 = class Edit{
 				original:option,
 			};
 			
-			if(this.initialValues && this.initialValues.indexOf(option.value) > -1){
+			if(this.params.multiselect){
+				var existingIndex = this.currentItems.findIndex(existing => existing.value === option.value);
+				if(existingIndex > -1){
+					if(this.focusedItem === this.currentItems[existingIndex]){
+						this.focusedItem = item;
+					}
+					
+					this.currentItems[existingIndex] = item;
+					item.selected = true;
+				}else if(this.initialValues && this.initialValues.indexOf(option.value) > -1){
+					this._chooseItem(item, true);
+				}
+			}else if(this.initialValues && this.initialValues.indexOf(option.value) > -1){
 				this._chooseItem(item, true);
 			}
 		}
@@ -7250,6 +7309,12 @@ let Edit$1 = class Edit{
 			this._styleItem(item);
 			
 		}else {
+			if(this.isFilter && !silent && item.selected){
+				this._clearChoices();
+				this.input.value = "";
+				this._resolveValue();
+				return;
+			}
 			this.currentItems = [item];
 			item.selected = true;
 			
@@ -7285,6 +7350,8 @@ let Edit$1 = class Edit{
 			}else {
 				if(this.currentItems[0]){
 					output = this.currentItems[0].value;
+				}else if(this.isFilter && this.focusedItem && this.focusedItem.selected){
+					output = this.focusedItem.value;
 				}else {
 					initialValue = Array.isArray(this.initialValues) ? this.initialValues[0] : this.initialValues;
 					
@@ -7443,20 +7510,20 @@ function star$1(cell, onRendered, success, cancel, editorParams){
 
 	//allow key based navigation
 	element.addEventListener("keydown", function(e){
-		switch(e.keyCode){
-			case 39: //right arrow
+		switch(e.key){
+			case "ArrowRight":
 				changeValue(value + 1);
 				break;
 
-			case 37: //left arrow
+			case "ArrowLeft":
 				changeValue(value - 1);
 				break;
 
-			case 13: //enter
+			case "Enter":
 				success(value);
 				break;
 
-			case 27: //escape
+			case "Escape":
 				cancel();
 				break;
 		}
@@ -7563,23 +7630,23 @@ function progress$1(cell, onRendered, success, cancel, editorParams){
 
 	//allow key based navigation
 	element.addEventListener("keydown", function(e){
-		switch(e.keyCode){
-			case 39: //right arrow
+		switch(e.key){
+			case "ArrowRight":
 				e.preventDefault();
 				bar.style.width = (bar.clientWidth + element.clientWidth/100) + "px";
 				break;
 
-			case 37: //left arrow
+			case "ArrowLeft":
 				e.preventDefault();
 				bar.style.width = (bar.clientWidth - element.clientWidth/100) + "px";
 				break;
 
-			case 9: //tab
-			case 13: //enter
+			case "Tab":
+			case "Enter":
 				updateValue();
 				break;
 
-			case 27: //escape
+			case "Escape":
 				cancel();
 				break;
 
@@ -7678,10 +7745,10 @@ function tickCross$1(cell, onRendered, success, cancel, editorParams){
 	
 	//submit new value on enter
 	input.addEventListener("keydown", function(e){
-		if(e.keyCode == 13){
+		if(e.key == "Enter"){
 			success(setValue());
 		}
-		if(e.keyCode == 27){
+		if(e.key == "Escape"){
 			cancel();
 		}
 	});
@@ -7808,13 +7875,19 @@ class Edit extends Module{
 		this.subscribe("data-refreshing", this.cancelEdit.bind(this));
 		this.subscribe("clipboard-paste", this.pasteBlocker.bind(this));
 		
-		this.subscribe("keybinding-nav-prev", this.navigatePrev.bind(this, undefined));
-		this.subscribe("keybinding-nav-next", this.keybindingNavigateNext.bind(this));
-		
-		// this.subscribe("keybinding-nav-left", this.navigateLeft.bind(this, undefined));
-		// this.subscribe("keybinding-nav-right", this.navigateRight.bind(this, undefined));
-		this.subscribe("keybinding-nav-up", this.navigateUp.bind(this, undefined));
-		this.subscribe("keybinding-nav-down", this.navigateDown.bind(this, undefined));
+		if (!this.confirm("edit-nav-disabled")) {
+			this.subscribe("keybinding-nav-prev", this.navigatePrev.bind(this, undefined));
+			this.subscribe("keybinding-nav-next", this.keybindingNavigateNext.bind(this));
+			
+			// this.subscribe("keybinding-nav-left", this.navigateLeft.bind(this, undefined));
+			// this.subscribe("keybinding-nav-right", this.navigateRight.bind(this, undefined));
+			this.subscribe("keybinding-nav-up", this.navigateUp.bind(this, undefined));
+			this.subscribe("keybinding-nav-down", this.navigateDown.bind(this, undefined));
+		}
+    
+		// Add event handlers for other modules to access editing state and functionality
+		this.subscribe("edit-check-editing", this.checkEditing.bind(this));
+		this.subscribe("edit-cancel-cell", this.cancelEditEvent.bind(this));
 
 		if(Object.keys(this.table.options).includes("editorEmptyValue")){
 			this.convertEmptyValues = true;
@@ -8188,6 +8261,19 @@ class Edit extends Module{
 		return this.currentCell ? this.currentCell.getComponent() : false;
 	}
 	
+	checkEditing(){
+		return !!this.currentCell;
+	}
+	
+	cancelEditEvent(){
+		if(this.currentCell){
+			this.cancelEdit();
+			return true;
+		}
+		return false;
+	}
+	
+	
 	clearEditor(cancel){
 		var cell = this.currentCell,
 		cellEl;
@@ -8427,13 +8513,16 @@ class Edit extends Module{
 		}
 		
 		if(!cell.column.modules.edit.blocked){
-			if(e){
-				e.stopPropagation();
-			}
-			
 			allowEdit = this.allowEdit(cell);
-			
+
 			if(allowEdit || forceEdit){
+				//only stop event propagation once we know the cell will be edited,
+				//otherwise non-editable cells would swallow clicks meant for other
+				//handlers such as the cellClick callback (#4421)
+				if(e){
+					e.stopPropagation();
+				}
+
 				self.cancelEdit();
 				
 				self.currentCell = cell;
@@ -9353,6 +9442,113 @@ var defaultFilters = {
 			return false;
 		}
 	},
+
+	// Smart filter
+	// Supports ., !, <, >, <=, >=, = and falls back to like filter
+	"smart": function (filterVal, rowVal, rowData, filterParams) {
+		const search = filterVal.trim();
+
+		// searching . returns all non-empty cells
+		if (search === ".") return !(rowVal === null || rowVal == "");
+		// searching ! returns all empty cells
+		if (search === "!") return rowVal === null || rowVal == "";
+		
+		// number comparisons - use existing filters
+		if (search.indexOf("<=") === 0)
+			return this["<="](
+				parseFloat(search.substring(2)),
+				rowVal,
+				rowData,
+				filterParams
+			);
+		if (search.indexOf(">=") === 0)
+			return this[">="](
+				parseFloat(search.substring(2)),
+				rowVal,
+				rowData,
+				filterParams
+			);
+		if (search.indexOf("<") === 0)
+			return this["<"](
+				parseFloat(search.substring(1)),
+				rowVal,
+				rowData,
+				filterParams
+			);
+		if (search.indexOf(">") === 0)
+			return this[">"](
+				parseFloat(search.substring(1)),
+				rowVal,
+				rowData,
+				filterParams
+			);
+		if (search.indexOf("=") === 0)
+			return this["="](search.substring(1).trim(), rowVal, rowData, filterParams);
+
+		// we got a string like "ne ci"
+		// convert this to "ne AND ci" to find "New York City"
+		if (search.includes(" ")) {
+			// Split by spaces and join with AND for fuzzy search
+			const terms = search.split(/\s+/).filter((term) => term.length > 0);
+			if (terms.length > 1) {
+				const fuzzySearch = terms.join(" AND ");
+				return this["smarter"](fuzzySearch, rowVal, rowData, filterParams);
+			}
+		}
+
+		// otherwise we use the regular like filter
+		return this["like"](search, rowVal, rowData, filterParams);
+	},
+
+	// Smarter filter
+	// Just like the smart filter but you can combine multiple filters (AND/OR)
+	// Examples:
+	// - "john AND smith" - both terms must match
+	// - "john OR jane" - either term must match
+	// - ">100 AND <500" - value must be between 100 and 500
+	// - "! OR foo" - either empty or foo
+	"smarter": function (filterVal, rowVal, rowData, filterParams) {
+		const search = filterVal.trim();
+
+		// If no search value, show all rows
+		if (!search) return true;
+
+		// Split by AND/OR operators while preserving the operators
+		const parts = search.split(/\s+(AND|OR)\s+/i);
+
+		// If no operators found, use the original smart filter
+		if (parts.length === 1) {
+			return this["smart"](search, rowVal, rowData, filterParams);
+		}
+
+		// Process each part and operator
+		let result = null;
+		let currentOperator = null;
+
+		for (let i = 0; i < parts.length; i++) {
+			const part = parts[i].trim();
+
+			if (part === "AND" || part === "OR") {
+				currentOperator = part;
+				continue;
+			}
+
+			// Apply the smart filter to this part
+			const partResult = this["smart"](part, rowVal, rowData, filterParams);
+
+			// Combine results based on operator
+			if (result === null) {
+				result = partResult;
+			} else if (currentOperator === "AND") {
+				result = result && partResult;
+			} else if (currentOperator === "OR") {
+				result = result || partResult;
+			}
+		}
+
+		return result !== null ? result : true;
+	},
+
 };
 
 class Filter extends Module{
@@ -10279,7 +10475,7 @@ function money(cell, formatterParams, onRendered){
 	var after = !!formatterParams.symbolAfter;
 	var precision = typeof formatterParams.precision !== "undefined" ? formatterParams.precision : 2;
 
-	if(isNaN(floatVal)){
+	if(Number.isNaN(floatVal)){
 		return this.emptyToSpace(this.sanitizeHTML(cell.getValue()));
 	}
 
@@ -10439,8 +10635,8 @@ function tickCross(cell, formatterParams, onRendered){
 	empty = formatterParams.allowEmpty,
 	truthy = formatterParams.allowTruthy,
 	trueValueSet = Object.keys(formatterParams).includes("trueValue"),
-	tick = typeof formatterParams.tickElement !== "undefined" ? formatterParams.tickElement : '<svg enable-background="new 0 0 24 24" height="14" width="14" viewBox="0 0 24 24" xml:space="preserve" ><path fill="#2DC214" clip-rule="evenodd" d="M21.652,3.211c-0.293-0.295-0.77-0.295-1.061,0L9.41,14.34  c-0.293,0.297-0.771,0.297-1.062,0L3.449,9.351C3.304,9.203,3.114,9.13,2.923,9.129C2.73,9.128,2.534,9.201,2.387,9.351  l-2.165,1.946C0.078,11.445,0,11.63,0,11.823c0,0.194,0.078,0.397,0.223,0.544l4.94,5.184c0.292,0.296,0.771,0.776,1.062,1.07  l2.124,2.141c0.292,0.293,0.769,0.293,1.062,0l14.366-14.34c0.293-0.294,0.293-0.777,0-1.071L21.652,3.211z" fill-rule="evenodd"/></svg>',
-	cross = typeof formatterParams.crossElement !== "undefined" ? formatterParams.crossElement : '<svg enable-background="new 0 0 24 24" height="14" width="14"  viewBox="0 0 24 24" xml:space="preserve" ><path fill="#CE1515" d="M22.245,4.015c0.313,0.313,0.313,0.826,0,1.139l-6.276,6.27c-0.313,0.312-0.313,0.826,0,1.14l6.273,6.272  c0.313,0.313,0.313,0.826,0,1.14l-2.285,2.277c-0.314,0.312-0.828,0.312-1.142,0l-6.271-6.271c-0.313-0.313-0.828-0.313-1.141,0  l-6.276,6.267c-0.313,0.313-0.828,0.313-1.141,0l-2.282-2.28c-0.313-0.313-0.313-0.826,0-1.14l6.278-6.269  c0.313-0.312,0.313-0.826,0-1.14L1.709,5.147c-0.314-0.313-0.314-0.827,0-1.14l2.284-2.278C4.308,1.417,4.821,1.417,5.135,1.73  L11.405,8c0.314,0.314,0.828,0.314,1.141,0.001l6.276-6.267c0.312-0.312,0.826-0.312,1.141,0L22.245,4.015z"/></svg>';
+	tick = typeof formatterParams.tickElement !== "undefined" ? formatterParams.tickElement : '<svg enable-background="new 0 0 24 24" height="14" width="14" viewBox="0 0 24 24" xml:space="preserve" ><path class="tabulator-tick" clip-rule="evenodd" d="M21.652,3.211c-0.293-0.295-0.77-0.295-1.061,0L9.41,14.34  c-0.293,0.297-0.771,0.297-1.062,0L3.449,9.351C3.304,9.203,3.114,9.13,2.923,9.129C2.73,9.128,2.534,9.201,2.387,9.351  l-2.165,1.946C0.078,11.445,0,11.63,0,11.823c0,0.194,0.078,0.397,0.223,0.544l4.94,5.184c0.292,0.296,0.771,0.776,1.062,1.07  l2.124,2.141c0.292,0.293,0.769,0.293,1.062,0l14.366-14.34c0.293-0.294,0.293-0.777,0-1.071L21.652,3.211z" fill-rule="evenodd"/></svg>',
+	cross = typeof formatterParams.crossElement !== "undefined" ? formatterParams.crossElement : '<svg enable-background="new 0 0 24 24" height="14" width="14"  viewBox="0 0 24 24" xml:space="preserve" ><path class="tabulator-cross" d="M22.245,4.015c0.313,0.313,0.313,0.826,0,1.139l-6.276,6.27c-0.313,0.312-0.313,0.826,0,1.14l6.273,6.272  c0.313,0.313,0.313,0.826,0,1.14l-2.285,2.277c-0.314,0.312-0.828,0.312-1.142,0l-6.271-6.271c-0.313-0.313-0.828-0.313-1.141,0  l-6.276,6.267c-0.313,0.313-0.828,0.313-1.141,0l-2.282-2.28c-0.313-0.313-0.313-0.826,0-1.14l6.278-6.269  c0.313-0.312,0.313-0.826,0-1.14L1.709,5.147c-0.314-0.313-0.314-0.827,0-1.14l2.284-2.278C4.308,1.417,4.821,1.417,5.135,1.73  L11.405,8c0.314,0.314,0.828,0.314,1.141,0.001l6.276-6.267c0.312-0.312,0.826-0.312,1.141,0L22.245,4.015z"/></svg>';
 
 	if((trueValueSet && value === formatterParams.trueValue) || (!trueValueSet && ((truthy && value) || (value === true || value === "true" || value === "True" || value === 1 || value === "1")))){
 		element.setAttribute("aria-checked", true);
@@ -10468,6 +10664,8 @@ function datetime$1(cell, formatterParams, onRendered){
 
 		if(DT.isDateTime(value)){
 			newDatetime = value;
+		}else if(inputFormat === "x"){
+			newDatetime = DT.fromMillis(value);	
 		}else if(inputFormat === "iso"){
 			newDatetime = DT.fromISO(String(value));
 		}else {
@@ -10509,6 +10707,8 @@ function datetimediff (cell, formatterParams, onRendered) {
 
 		if(DT.isDateTime(value)){
 			newDatetime = value;
+		}else if(inputFormat === "x"){
+			newDatetime = DT.fromMillis(value);	
 		}else if(inputFormat === "iso"){
 			newDatetime = DT.fromISO(String(value));
 		}else {
@@ -10566,7 +10766,7 @@ function star(cell, formatterParams, onRendered){
 	star.setAttribute("xml:space", "preserve");
 	star.style.padding = "0 1px";
 
-	value = value && !isNaN(value) ? parseInt(value) : 0;
+	value = value && !Number.isNaN(value) ? parseInt(value) : 0;
 
 	value = Math.max(0, Math.min(value, maxStars));
 
@@ -10595,7 +10795,7 @@ function traffic(cell, formatterParams, onRendered){
 	color = "#666666",
 	percent, percentValue;
 
-	if(isNaN(value) || typeof cell.getValue() === "undefined"){
+	if(Number.isNaN(value) || typeof cell.getValue() === "undefined"){
 		return;
 	}
 
@@ -11473,7 +11673,9 @@ class FrozenRows extends Module{
 
 		this.topElement.classList.add("tabulator-frozen-rows-holder");
 		
-		fragment.appendChild(document.createElement("br"));
+		// Replaced by adding padding-top to the tabulator-frozen-rows-holder
+		// See https://github.com/olifolkerd/tabulator/pull/4809
+		//fragment.appendChild(document.createElement("br"));
 		fragment.appendChild(this.topElement);
 
 		// this.table.columnManager.element.append(this.topElement);
@@ -12279,7 +12481,9 @@ class Group{
 	
 	reinitializeHeight(){}
 	
-	calcHeight(){}
+	calcHeight(){
+		this.outerHeight = this.element.offsetHeight;
+	}
 	
 	setCellHeight(){}
 	
@@ -12367,6 +12571,7 @@ class GroupRows extends Module{
 			this.subscribe("rows-sample", this.rowSample.bind(this));
 			
 			this.subscribe("render-virtual-fill", this.virtualRenderFill.bind(this));
+			this.subscribe("table-layout", this.virtualRenderFill.bind(this));
 			
 			this.registerDisplayHandler(this.displayHandler, 20);
 			
@@ -12487,17 +12692,14 @@ class GroupRows extends Module{
 	}
 	
 	virtualRenderFill(){
-		var el = this.table.rowManager.tableElement;
-		var rows = this.table.rowManager.getVisibleRows();
-		
-		if(this.table.options.groupBy){
-			rows = rows.filter((row) => {
-				return row.type !== "group";
-			});
-			
-			el.style.minWidth = !rows.length ? this.table.columnManager.getWidth() + "px" : "";
-		}else {
-			return rows;
+		const layout = this.layoutMode();
+		if (
+			layout === "fitDataFill"
+				|| layout === "fitDataStretch"
+				|| layout === "fitColumns"
+		) {
+			this.table.rowManager.tableElement.style.minWidth = 
+				this.table.columnManager.getWidth() + "px";
 		}
 	}
 	
@@ -13914,6 +14116,10 @@ class Interaction extends Module{
 		var types = Object.values(this.touchWatchers);
 
 		types.forEach((type) => {
+			//tapDbl and tapHold hold timer ids that must be cancelled (tap is just a boolean flag)
+			clearTimeout(type.tapDbl);
+			clearTimeout(type.tapHold);
+
 			for(let key in type){
 				type[key] = null;
 			}
@@ -14268,6 +14474,33 @@ class Keybindings extends Module{
 		}
 	}
 
+	getKeyCode(e){
+		// Convert modern e.key to legacy numeric key code for compatibility
+		if(e.key.length === 1){
+			return e.key.toUpperCase().charCodeAt(0);
+		}
+		
+		// Handle special keys
+		var specialKeys = {
+			"Enter": 13,
+			"Escape": 27,
+			"Tab": 9,
+			"Backspace": 8,
+			"Delete": 46,
+			"ArrowUp": 38,
+			"ArrowDown": 40,
+			"ArrowLeft": 37,
+			"ArrowRight": 39,
+			"Home": 36,
+			"End": 35,
+			"PageUp": 33,
+			"PageDown": 34,
+			"Insert": 45
+		};
+		
+		return specialKeys[e.key] || e.keyCode || 0;
+	}
+
 	mapBinding(action, symbolsList){
 		var binding = {
 			action: Keybindings.actions[action],
@@ -14310,7 +14543,7 @@ class Keybindings extends Module{
 		var self = this;
 
 		this.keyupBinding = function(e){
-			var code = e.keyCode;
+			var code = self.getKeyCode(e);
 			var bindings = self.watchKeys[code];
 
 			if(bindings){
@@ -14324,7 +14557,7 @@ class Keybindings extends Module{
 		};
 
 		this.keydownBinding = function(e){
-			var code = e.keyCode;
+			var code = self.getKeyCode(e);
 			var bindings = self.watchKeys[code];
 
 			if(bindings){
@@ -17662,7 +17895,14 @@ class ReactiveData extends Module{
 		this.unwatchData();
 		
 		this.data = data;
-		
+
+		//hold a reference to the instance methods so they can be restored in unwatchData.
+		//note: the actual array mutation below is performed via the native Array.prototype
+		//methods rather than these captured references. On framework reactive arrays (e.g.
+		//Vue 3) reading data.push returns an instrumented method that re-dispatches through
+		//this overridden property, which - while reactivity is blocked - would silently drop
+		//the underlying mutation and leave the array out of sync with the table (issue #4212).
+
 		//override array push function
 		this.origFuncs.push = data.push;
 		
@@ -17680,8 +17920,8 @@ class ReactiveData extends Module{
 						self.table.rowManager.addRowActual(arg, false);
 					});
 					
-					result = self.origFuncs.push.apply(data, arguments);
-					
+					result = Array.prototype.push.apply(data, arguments);
+
 					self.unblock("data-push");
 				}
 				
@@ -17706,8 +17946,8 @@ class ReactiveData extends Module{
 						self.table.rowManager.addRowActual(arg, true);
 					});
 					
-					result = self.origFuncs.unshift.apply(data, arguments);
-					
+					result = Array.prototype.unshift.apply(data, arguments);
+
 					self.unblock("data-unshift");
 				}
 				
@@ -17736,7 +17976,7 @@ class ReactiveData extends Module{
 						}
 					}
 
-					result = self.origFuncs.shift.call(data);
+					result = Array.prototype.shift.call(data);
 
 					self.unblock("data-shift");
 				}
@@ -17765,8 +18005,8 @@ class ReactiveData extends Module{
 						}
 					}
 
-					result = self.origFuncs.pop.call(data);
-					
+					result = Array.prototype.pop.call(data);
+
 					self.unblock("data-pop");
 				}
 
@@ -17824,8 +18064,8 @@ class ReactiveData extends Module{
 						self.table.rowManager.reRenderInPosition();
 					}
 
-					result = self.origFuncs.splice.apply(data, arguments);
-					
+					result = Array.prototype.splice.apply(data, arguments);
+
 					self.unblock("data-splice");
 				}
 				
@@ -17841,7 +18081,7 @@ class ReactiveData extends Module{
 					enumerable: true,
 					configurable:true,
 					writable:true,
-					value: this.origFuncs.key,
+					value: this.origFuncs[key],
 				});
 			}
 		}
@@ -17861,102 +18101,108 @@ class ReactiveData extends Module{
 	
 	watchTreeChildren (row){
 		var self = this,
-		childField = row.getData()[this.table.options.dataTreeChildField],
-		origFuncs = {};
-		
+		childField = row.getData()[this.table.options.dataTreeChildField];
+
+		//note: the actual array mutation below is performed via the native Array.prototype
+		//methods. Reading childField.push on a framework reactive array (e.g. Vue 3) returns
+		//an instrumented method that re-dispatches through this overridden property; while
+		//reactivity is blocked that would silently drop the mutation and desync the child
+		//array from the table (issue #4212). Regular functions (not arrows) are required so
+		//that `arguments` refers to the call's arguments rather than watchTreeChildren's.
+
 		if(childField){
-			
-			origFuncs.push = childField.push;
-			
+
 			Object.defineProperty(childField, "push", {
 				enumerable: false,
 				configurable: true,
-				value: () => {
+				value: function(){
+					var result;
+
 					if(!self.blocked){
 						self.block("tree-push");
-						
-						var result = origFuncs.push.apply(childField, arguments);
-						this.rebuildTree(row);
-						
+
+						result = Array.prototype.push.apply(childField, arguments);
+						self.rebuildTree(row);
+
 						self.unblock("tree-push");
 					}
-					
+
 					return result;
 				}
 			});
-			
-			origFuncs.unshift = childField.unshift;
-			
+
 			Object.defineProperty(childField, "unshift", {
 				enumerable: false,
 				configurable: true,
-				value: () => {
+				value: function(){
+					var result;
+
 					if(!self.blocked){
 						self.block("tree-unshift");
-						
-						var result =  origFuncs.unshift.apply(childField, arguments);
-						this.rebuildTree(row);
-						
+
+						result = Array.prototype.unshift.apply(childField, arguments);
+						self.rebuildTree(row);
+
 						self.unblock("tree-unshift");
 					}
-					
+
 					return result;
 				}
 			});
-			
-			origFuncs.shift = childField.shift;
-			
+
 			Object.defineProperty(childField, "shift", {
 				enumerable: false,
 				configurable: true,
-				value: () => {
+				value: function(){
+					var result;
+
 					if(!self.blocked){
 						self.block("tree-shift");
-						
-						var result =  origFuncs.shift.call(childField);
-						this.rebuildTree(row);
-						
+
+						result = Array.prototype.shift.call(childField);
+						self.rebuildTree(row);
+
 						self.unblock("tree-shift");
 					}
-					
+
 					return result;
 				}
 			});
-			
-			origFuncs.pop = childField.pop;
-			
+
 			Object.defineProperty(childField, "pop", {
 				enumerable: false,
 				configurable: true,
-				value: () => {
+				value: function(){
+					var result;
+
 					if(!self.blocked){
 						self.block("tree-pop");
-						
-						var result =  origFuncs.pop.call(childField);
-						this.rebuildTree(row);
-						
+
+						result = Array.prototype.pop.call(childField);
+						self.rebuildTree(row);
+
 						self.unblock("tree-pop");
 					}
-					
+
 					return result;
 				}
 			});
-			
-			origFuncs.splice = childField.splice;
-			
+
 			Object.defineProperty(childField, "splice", {
 				enumerable: false,
 				configurable: true,
-				value: () => {
+				value: function(){
+					var result;
+
 					if(!self.blocked){
 						self.block("tree-splice");
-						
-						var result =  origFuncs.splice.apply(childField, arguments);
-						this.rebuildTree(row);
-						
+
+						result = Array.prototype.splice.apply(childField, arguments);
+						self.rebuildTree(row);
+
 						self.unblock("tree-splice");
 					}
-					
+
 					return result;
 				}
 			});
@@ -18236,10 +18482,26 @@ class ResizeColumns extends Module{
 			component.modules.resize.handleEl.style.height = height;
 		}
 	}
+
+	getResizingClientX(e){
+		if (typeof e.clientX !== "undefined") return e.clientX;
+
+		const touch = this.table.options.resizableColumnGuide
+			? e.changedTouches?.[0]
+			: e.touches?.[0];
+
+		return touch?.clientX;
+	}
 	
 	resize(e, column){
-		var x = typeof e.clientX === "undefined" ? e.touches[0].clientX : e.clientX,
-		startDiff = x - this.startX,
+		var x = this.getResizingClientX(e);
+
+		if (typeof x !== "number" || !isFinite(x)) {
+			console.warn("ResizeColumns: could not resolve pointer X from event", e);
+			return;
+		}
+
+		var startDiff = x - this.startX,
 		moveDiff = x - this.latestX,
 		blockedBefore, blockedAfter;
 
@@ -18629,7 +18891,7 @@ class ResizeTable extends Module{
 	
 	initializeVisibilityObserver(){
 		this.visibilityObserver = new IntersectionObserver((entries) => {
-			this.visible = entries[0].isIntersecting;
+			this.visible = entries[entries.length - 1].isIntersecting;
 			
 			if(!this.initialized){
 				this.initialized = true;
@@ -19350,7 +19612,9 @@ class SelectRow extends Module{
 			this.lastClickedRow = row;
 		}else {
 			this.deselectRows(undefined, true);
-			this.selectRows(row);
+			if (this.selectedRows.length === 1 && this.isRowSelected(row)) ; else {
+				this.selectRows(row);
+			}
 			this.lastClickedRow = row;
 		}
 	}
@@ -19751,8 +20015,8 @@ class Range extends CoreFeature{
 		this.right = 0;
 		
 		this.table = table;
-		this.start = {row:0, col:0};
-		this.end = {row:0, col:0};
+		this.start = {row:undefined, col:undefined};
+		this.end = {row:undefined, col:undefined};
 
 		if(this.rangeManager.rowHeader){
 			this.left = 1;
@@ -20317,6 +20581,8 @@ class SelectRange extends Module {
 		this.registerTableOption("selectableRangeClearCells", false); //allow clearing of active range
 		this.registerTableOption("selectableRangeClearCellsValue", undefined); //value for cleared active range
 		this.registerTableOption("selectableRangeAutoFocus", true); //focus on a cell after resetRanges
+		this.registerTableOption("selectableRangeInitializeDefault", true); //initializes default range on cell [0,0]
+		this.registerTableOption("selectableRangeBlurEditOnNavigate", undefined); //prevent editing on navigation
 		
 		this.registerTableFunction("getRangesData", this.getRangesData.bind(this));
 		this.registerTableFunction("getRanges", this.getRanges.bind(this));
@@ -20350,6 +20616,10 @@ class SelectRange extends Module {
 				console.warn("Having multiple frozen columns with selectRange option may result in unpredictable behavior.");
 			}
 		}
+		
+		this.subscribe("edit-nav-disabled", () => {
+			return true; // Disable navigation in edit module
+		});
 	}
 	
 	
@@ -20368,7 +20638,7 @@ class SelectRange extends Module {
 		
 		this.table.rowManager.element.addEventListener("keydown", this.keyDownEvent);
 		
-		this.resetRanges();
+		this.setDefaultRange();
 		
 		this.table.rowManager.element.appendChild(this.overlay);
 		this.table.columnManager.element.setAttribute("tabindex", 0);
@@ -20403,7 +20673,7 @@ class SelectRange extends Module {
 		this.subscribe("scroll-horizontal", this.layoutChange.bind(this));
 		
 		this.subscribe("data-destroy", this.tableDestroyed.bind(this));
-		this.subscribe("data-processed", this.resetRanges.bind(this));
+		this.subscribe("data-processed", this.setDefaultRange.bind(this));
 		
 		this.subscribe("table-layout", this.layoutElement.bind(this));
 		this.subscribe("table-redraw", this.redraw.bind(this));
@@ -20412,8 +20682,8 @@ class SelectRange extends Module {
 		this.subscribe("edit-editor-clear", this.finishEditingCell.bind(this));
 		this.subscribe("edit-blur", this.restoreFocus.bind(this));
 		
-		this.subscribe("keybinding-nav-prev", this.keyNavigate.bind(this, "left"));
-		this.subscribe("keybinding-nav-next", this.keyNavigate.bind(this, "right"));
+		this.subscribe("keybinding-nav-prev", this.keyNavigate.bind(this, "prev"));
+		this.subscribe("keybinding-nav-next", this.keyNavigate.bind(this, "next"));
 		this.subscribe("keybinding-nav-left", this.keyNavigate.bind(this, "left"));
 		this.subscribe("keybinding-nav-right", this.keyNavigate.bind(this, "right"));
 		this.subscribe("keybinding-nav-up", this.keyNavigate.bind(this, "up"));
@@ -20426,8 +20696,6 @@ class SelectRange extends Module {
 		if(this.columnSelection && column.definition.headerSort && this.options("headerSortClickElement") !== "icon"){
 			console.warn("Using column headerSort with selectableRangeColumns option may result in unpredictable behavior. Consider using headerSortClickElement: 'icon'.");
 		}
-		
-		if (column.modules.edit) ;
 	}
 	
 	updateHeaderColumn(){
@@ -20522,9 +20790,15 @@ class SelectRange extends Module {
 				if (this.table.modules.edit && this.table.modules.edit.currentCell) {
 					return;
 				}
-				
-				this.table.modules.edit.editCell(this.getActiveCell());
-				
+
+				var activeCell = this.getActiveCell();
+				// no range is selected
+				if(!activeCell) {
+					return;
+				}
+
+				this.table.modules.edit.editCell(activeCell);
+
 				e.preventDefault();
 			}
 			
@@ -20683,13 +20957,34 @@ class SelectRange extends Module {
 	///////////////////////////////////
 	
 	keyNavigate(dir, e){
-		if(this.navigate(false, false, dir));
-		e.preventDefault();
+		if(this.options("selectableRangeBlurEditOnNavigate")){
+			const isEditing = this.chain("edit-check-editing");
+			
+			if(isEditing){
+				if(dir === 'next' || dir === 'prev'){
+					this.dispatch("edit-cancel-cell");
+				}else {
+					// Prevent navigating while editing except for next/prev
+					return false;
+				}
+			}
+		}
+
+		if (dir === 'prev') {
+			dir = 'left';
+		} else if (dir === 'next') {
+			dir = 'right';
+		}
+
+		if(this.navigate(false, false, dir)){
+			e.preventDefault();
+		}
 	}
 	
 	keyNavigateRange(e, dir, jump, expand){
-		if(this.navigate(jump, expand, dir));
-		e.preventDefault();
+		if(this.navigate(jump, expand, dir)){
+			e.preventDefault();
+		}
 	}
 	
 	navigate(jump, expand, dir) {
@@ -20807,9 +21102,8 @@ class SelectRange extends Module {
 			}
 
 			this.layoutElement();
-			
-			return true;
 		}
+		return true;
 	}
 	
 	rangeRemoved(removed){
@@ -20823,7 +21117,7 @@ class SelectRange extends Module {
 			}
 		}
 		
-		this.layoutElement();
+		this.layoutElement(true);
 	}
 	
 	findJumpRow(column, rows, reverse, emptyStart, emptySide){
@@ -20965,11 +21259,11 @@ class SelectRange extends Module {
 		}
 		
 		if (event.shiftKey) {
-			this.activeRange.setBounds(false, element);
+			this.activeRange.setBounds(false, element, true);
 		} else if (event.ctrlKey) {
-			this.addRange().setBounds(element);
+			this.addRange().setBounds(element, undefined, true);
 		} else {
-			this.resetRanges().setBounds(element);
+			this.resetRanges().setBounds(element, undefined, true);
 		}
 	}
 	
@@ -21034,7 +21328,7 @@ class SelectRange extends Module {
 	redraw(force) {
 		if (force) {
 			this.selecting = 'cell';
-			this.resetRanges();
+			this.setDefaultRange();
 			this.layoutElement();
 		}
 	}
@@ -21149,6 +21443,7 @@ class SelectRange extends Module {
 	
 	
 	getActiveCell() {
+		if(!this.activeRange) return;
 		return this.getCell(this.activeRange.start.row, this.activeRange.start.col);
 	}
 	
@@ -21183,28 +21478,41 @@ class SelectRange extends Module {
 		
 		return range;
 	}
-	
-	resetRanges() {
+
+	createDefaultRange() {
 		var range, cell, visibleCells;
-		
-		this.ranges.forEach((range) => range.destroy());
-		this.ranges = [];
-		
 		range = this.addRange();
-		
-		if(this.table.rowManager.activeRows.length){
+
+		if(this.table.rowManager.activeRows.length) {
 			visibleCells = this.table.rowManager.activeRows[0].cells.filter((cell) => cell.column.visible);
 			cell = visibleCells[this.rowHeader ? 1 : 0];
 
-			if(cell){
+			if (cell) {
 				range.setBounds(cell);
-				if(this.options("selectableRangeAutoFocus")){
+				if (this.options("selectableRangeAutoFocus")) {
 					this.initializeFocus(cell);
 				}
 			}
 		}
-		
+
 		return range;
+	}
+
+	clearRanges() {
+		this.ranges.forEach((range) => range.destroy());
+		this.ranges = [];
+	}
+
+	setDefaultRange() {
+		this.clearRanges();
+		if(this.options("selectableRangeInitializeDefault")) {
+			this.createDefaultRange();
+		}
+	}
+
+	resetRanges() {
+		this.clearRanges();
+		return this.createDefaultRange();
 	}
 	
 	tableDestroyed(){
@@ -21319,6 +21627,8 @@ function datetime(a, b, aRow, bRow, column, dir, params){
 		if(!DT.isDateTime(a)){
 			if(format === "iso"){
 				a = DT.fromISO(String(a));
+			}else if(format === "x"){
+				a = DT.fromMillis(a);
 			}else {
 				a = DT.fromFormat(String(a), format);
 			}
@@ -21327,6 +21637,8 @@ function datetime(a, b, aRow, bRow, column, dir, params){
 		if(!DT.isDateTime(b)){
 			if(format === "iso"){
 				b = DT.fromISO(String(b));
+			}else if(format === "x"){
+				b = DT.fromMillis(b);
 			}else {
 				b = DT.fromFormat(String(b), format);
 			}
@@ -21845,7 +22157,7 @@ class Sort extends Module{
 						break;
 					
 					default:
-						if(!isNaN(value) && value !== ""){
+						if(!isNaN(Number(value)) && value !== ""){
 							sorter = "number";
 						}else {
 							if(value.match(/((^[0-9]+[a-z]+)|(^[a-z]+[0-9]+))+$/i)){
@@ -24302,7 +24614,6 @@ class ColumnManager extends CoreFeature {
 		var el = document.createElement("div");
 		
 		el.classList.add("tabulator-header-contents");
-		el.setAttribute("role", "rowgroup");
 		
 		return el;
 	}
@@ -24454,7 +24765,7 @@ class ColumnManager extends CoreFeature {
 				break;
 			
 			default:
-				if(!isNaN(value) && value !== ""){
+				if(!isNaN(Number(value)) && value !== ""){
 					sorter = "number";
 				}else {
 					if(value.match(/((^[0-9]+[a-z]+)|(^[a-z]+[0-9]+))+$/i)){
@@ -25408,27 +25719,32 @@ class VirtualDomVertical extends Renderer{
 				}
 
 				element.appendChild(rowFragment);
-				
-				// NOTE: The next 3 loops are separate on purpose
-				// This is to batch up the dom writes and reads which drastically improves performance 
+
+				// NOTE: The next 4 loops are separate on purpose
+				// This is to batch up the dom writes and reads which drastically improves performance
 
 				renderedRows.forEach((row) => {
 					row.rendered();
+				});
 
-					if(!row.heightInitialized) {
+				const rowsNeedingHeightInit = [];
+				renderedRows.forEach((row) => {
+					//(re)calculate the height of any row that has not been sized yet, or
+					//whose cached height is invalid/zero (e.g. it was first measured while
+					//detached), otherwise its bad height poisons the padding calculations.
+					if(!row.heightInitialized || !row.getHeight()) {
 						row.calcHeight(true);
+						rowsNeedingHeightInit.push(row);
 					}
 				});
 
-				renderedRows.forEach((row) => {
-					if(!row.heightInitialized) {
-						row.setCellHeight();
-					}
+				rowsNeedingHeightInit.forEach((row) => {
+					row.setCellHeight();
 				});
 
 				renderedRows.forEach((row) => {
-					rowHeight = row.getHeight();
-					
+					rowHeight = row.getHeight() || this.vDomRowHeight;
+
 					if(totalRowsRendered < topPad){
 						topPadHeight += rowHeight;
 					}else {
@@ -25789,6 +26105,7 @@ class RowManager extends CoreFeature{
 		
 		el.classList.add("tabulator-table");
 		el.setAttribute("role", "rowgroup");
+		el.setAttribute("id", "tabulator-table-body");
 		
 		return el;
 	}
@@ -26791,10 +27108,14 @@ class RowManager extends CoreFeature{
 			//check if the table has changed size when dealing with variable height tables
 			if(!this.fixedHeight && initialHeight != this.element.clientHeight){
 				resized = true;
-				if(this.subscribed("table-resize")){
-					this.dispatch("table-resize");
-				}else {
-					this.redraw();
+				if(!this.redrawing){ // prevent recursive redraws		
+					this.redrawing = true;
+					if(this.subscribed("table-resize")){
+						this.dispatch("table-resize");
+					}else {
+						this.redraw();
+					}
+					this.redrawing = false;
 				}
 			}
 			
@@ -28865,7 +29186,7 @@ class Tabulator extends ModuleBinder{
 		var style = window.getComputedStyle(this.element);
 		
 		switch(this.options.textDirection){
-			case"auto":
+			case "auto":
 				if(style.direction !== "rtl"){
 					break;
 				}
@@ -28920,6 +29241,7 @@ class Tabulator extends ModuleBinder{
 		
 		element.classList.add("tabulator");
 		element.setAttribute("role", "grid");
+		element.setAttribute("aria-owns", "tabulator-table-body");
 		
 		//empty element
 		while(element.firstChild) element.removeChild(element.firstChild);
@@ -29006,6 +29328,7 @@ class Tabulator extends ModuleBinder{
 		//clear DOM
 		while(element.firstChild) element.removeChild(element.firstChild);
 		element.classList.remove("tabulator");
+		element.removeAttribute("tabulator-layout");
 
 		this.externalEvents.dispatch("tableDestroyed");
 	}
@@ -29542,6 +29865,20 @@ class Tabulator extends ModuleBinder{
 		this.rowManager.initializeRenderer();
 		this.rowManager.redraw(true);
 	}
+
+	setMaxHeight(maxHeight){
+		this.options.maxHeight = isNaN(maxHeight) ? maxHeight : maxHeight + "px";
+		this.element.style.maxHeight = this.options.maxHeight;
+		this.rowManager.initializeRenderer();
+		this.rowManager.redraw(true);
+	}
+
+	setMinHeight(minHeight){
+		this.options.minHeight = isNaN(minHeight) ? minHeight : minHeight + "px";
+		this.element.style.minHeight = this.options.minHeight;
+		this.rowManager.initializeRenderer();
+		this.rowManager.redraw(true);
+	}
 	
 	//////////////////// Event Bus ///////////////////
 	
@@ -29597,27 +29934,23 @@ class Tabulator extends ModuleBinder{
 	}
 }
 
-var Tabulator$1 = Tabulator;
-
 //tabulator with all modules installed
 
-class TabulatorFull extends Tabulator$1 {
+class TabulatorFull extends Tabulator {
 	static extendModule(){
-		Tabulator$1.initializeModuleBinder(allModules);
-		Tabulator$1._extendModule(...arguments);
+		Tabulator.initializeModuleBinder(allModules);
+		Tabulator._extendModule(...arguments);
 	}
 
 	static registerModule(){
-		Tabulator$1.initializeModuleBinder(allModules);
-		Tabulator$1._registerModule(...arguments);
+		Tabulator.initializeModuleBinder(allModules);
+		Tabulator._registerModule(...arguments);
 	}
 
 	constructor(element, options, modules){
 		super(element, options, allModules);
 	}
 }
-
-var TabulatorFull$1 = TabulatorFull;
 
 class PseudoRow {
 
@@ -29667,5 +30000,5 @@ class PseudoRow {
 	rendered(){}
 }
 
-export { Accessor as AccessorModule, Ajax as AjaxModule, CalcComponent, CellComponent, Clipboard as ClipboardModule, ColumnCalcs as ColumnCalcsModule, ColumnComponent, DataTree as DataTreeModule, Download as DownloadModule, Edit as EditModule, Export as ExportModule, Filter as FilterModule, Format as FormatModule, FrozenColumns as FrozenColumnsModule, FrozenRows as FrozenRowsModule, GroupComponent, GroupRows as GroupRowsModule, History as HistoryModule, HtmlTableImport as HtmlTableImportModule, Import as ImportModule, Interaction as InteractionModule, Keybindings as KeybindingsModule, Menu as MenuModule, Module, MoveColumns as MoveColumnsModule, MoveRows as MoveRowsModule, Mutator as MutatorModule, Page as PageModule, Persistence as PersistenceModule, Popup as PopupModule, Print as PrintModule, PseudoRow, RangeComponent, ReactiveData as ReactiveDataModule, Renderer, ResizeColumns as ResizeColumnsModule, ResizeRows as ResizeRowsModule, ResizeTable as ResizeTableModule, ResponsiveLayout as ResponsiveLayoutModule, RowComponent, SelectRange as SelectRangeModule, SelectRow as SelectRowModule, SheetComponent, Sort as SortModule, Spreadsheet as SpreadsheetModule, Tabulator$1 as Tabulator, TabulatorFull$1 as TabulatorFull, Tooltip as TooltipModule, Validate as ValidateModule };
+export { Accessor as AccessorModule, Ajax as AjaxModule, CalcComponent, CellComponent, Clipboard as ClipboardModule, ColumnCalcs as ColumnCalcsModule, ColumnComponent, DataTree as DataTreeModule, Download as DownloadModule, Edit as EditModule, Export as ExportModule, Filter as FilterModule, Format as FormatModule, FrozenColumns as FrozenColumnsModule, FrozenRows as FrozenRowsModule, GroupComponent, GroupRows as GroupRowsModule, History as HistoryModule, HtmlTableImport as HtmlTableImportModule, Import as ImportModule, Interaction as InteractionModule, Keybindings as KeybindingsModule, Menu as MenuModule, Module, MoveColumns as MoveColumnsModule, MoveRows as MoveRowsModule, Mutator as MutatorModule, Page as PageModule, Persistence as PersistenceModule, Popup as PopupModule, Print as PrintModule, PseudoRow, RangeComponent, ReactiveData as ReactiveDataModule, Renderer, ResizeColumns as ResizeColumnsModule, ResizeRows as ResizeRowsModule, ResizeTable as ResizeTableModule, ResponsiveLayout as ResponsiveLayoutModule, RowComponent, SelectRange as SelectRangeModule, SelectRow as SelectRowModule, SheetComponent, Sort as SortModule, Spreadsheet as SpreadsheetModule, Tabulator, TabulatorFull, Tooltip as TooltipModule, Validate as ValidateModule };
 //# sourceMappingURL=tabulator_esm.js.map
