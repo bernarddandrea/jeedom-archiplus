@@ -1,5 +1,5 @@
 <?php
-// Last Modified : 2026/06/26 10:51:37
+// Last Modified : 2026/08/11 08:20:20
 
 require_once __DIR__  . '/../../../../core/php/core.inc.php';
 
@@ -190,10 +190,10 @@ SELECT distinct id as cmd_id from cmd where type='info') as hist ";
                         );
                         $sql = 'DELETE FROM historyArch WHERE cmd_id=:cmd_id AND `datetime` < :datetime';
                         DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
-                        $historyArch_deleted = row_count();
+                        $historyArch_deleted = self::row_count();
                         $sql = 'DELETE FROM history WHERE cmd_id=:cmd_id AND `datetime` < :datetime';
                         DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
-                        $history_deleted = row_count();
+                        $history_deleted = self::row_count();
                         log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' . __('Purge l historique jusque', __FILE__)   . ' ' . $purgeTime . ' ' . __('Suppression', __FILE__)    . ' history: ' . $history_deleted . ' historyArch: ' . $historyArch_deleted);
                     }
                 } else {
@@ -411,7 +411,7 @@ WHERE h.value = check_table.prev_value and h.cmd_id=:cmd_id
 ';
                     DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
 
-                    $row_count = row_count();
+                    $row_count = self::row_count();
                     if ($row_count > 0)
                         log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .  (string) $row_count . ' historyArch ' . __('supprimés', __FILE__));
                     archiplus::history_stats($cmd_id);
@@ -442,7 +442,7 @@ WHERE h.value = check_table.prev_value and h.cmd_id=:cmd_id
 ';
                     DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
 
-                    $row_count = row_count();
+                    $row_count = self::row_count();
                     if ($row_count > 0)
                         log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .  (string) $row_count . ' history ' . __('supprimés', __FILE__));
                     archiplus::history_stats($cmd_id);
@@ -501,7 +501,7 @@ group by cmd.id
         foreach ($result as $stat) {
             $cmd_id = $stat['cmd_id'];
             // on est obligé de passer par la date UTC, car suivant le contexte, on recupere dans now() la date UTC ou la date locale
-            $stat['history_stat_date'] = getLocalDateTime($stat['history_stat_date'], $fuseau_horaire_courant);
+            $stat['history_stat_date'] = self::getLocalDateTime($stat['history_stat_date'], $fuseau_horaire_courant);
             if ($stat['historyAll_count'] > 0)
                 if ($_log)
                     log::add('archiplus', 'info', '- ' . $cmd_id . ' - ' .  'stats : history_count ' .  $stat['history_count'] . ' - historyArch_count ' .  $stat['historyArch_count'] . ' - historyAll_count ' .  $stat['historyAll_count'] . ' - oldest ' .  $stat['history_oldest'] . ' - date ' .  $stat['history_stat_date'], $fuseau_horaire_courant);
@@ -742,7 +742,7 @@ order by object_name,eqLogic_name,cmd_name,datetime desc
 
     public static function log_updates($_updates)
     {
-        $updates = decouperChaineObjetsJson($_updates);
+        $updates = self::decouperChaineObjetsJson($_updates);
         foreach ($updates as $cle => $update) {
             $update_json = json_decode($update, true);
             $cmd_id = '';
@@ -792,7 +792,7 @@ order by object_name,eqLogic_name,cmd_name,datetime desc
                 $sql .= "Arch";
             $sql .= " WHERE cmd_id=:cmd_id AND `datetime` = :date";
             DB::Prepare($sql, $values, DB::FETCH_TYPE_ROW);
-            $row_count = row_count();
+            $row_count = self::row_count();
             if ($row_count != 1)
                 log::add('archiplus', 'debug', '- ' . $histoDelete['cmd_id'] . ' - Delete ' . $histoDelete['datetime'] . ' - Arch: ' . $histoDelete['arch'] . ' --> ' . __('Aucun enregistrement supprimé', __FILE__)  . ': ' . (string) $row_count);
         }
@@ -816,7 +816,7 @@ order by object_name,eqLogic_name,cmd_name,datetime desc
             log::add('archiplus', 'error', __('Erreur Update :', __FILE__) . ' ' . $sql . ' ' . json_encode($values) . '  => ' . $e->getMessage());
             return;
         }
-        $row_count = row_count();
+        $row_count = self::row_count();
         if ($row_count != 1)
             log::add('archiplus', 'debug', '- ' . $_cmd_id . ' - Update ' . $_datetime . ' - Arch: ' . $_arch . ' --> ' . __('Aucun enregistrement supprimé', __FILE__)  . ': ' . (string) $row_count);
     }
@@ -917,6 +917,64 @@ order by object_name,eqLogic_name,cmd_name,datetime desc
 
         return $sum / (strtotime($_endTime) - strtotime($_startTime));
     }
+
+    public static function getLocalDateTime(string $utcDate, string $timezone): string
+    {
+        $date = new DateTime($utcDate, new DateTimeZone('UTC'));
+        $date->setTimezone(new DateTimeZone($timezone));
+        return $date->format('Y/m/d H:i:s');
+    }
+    public static function row_count(): string
+    {
+        $sql = "SELECT row_count() as row_count";
+        $return = DB::Prepare($sql, array(), DB::FETCH_TYPE_ALL, PDO::FETCH_ASSOC);
+        return $return[0]['row_count'];
+    }
+
+    public static function convert_utc_to_tz(string $utc_time, string $target_tz = 'Europe/Paris', string $format = 'Y-m-d H:i:s'): string
+    {
+        try {
+            $date = new DateTime($utc_time, new DateTimeZone('UTC'));
+            $date->setTimezone(new DateTimeZone($target_tz));
+            return $date->format($format);
+        } catch (Exception $e) {
+            // Gérer les erreurs de format de date ou de fuseau horaire invalide
+            return "Erreur de conversion : " . $e->getMessage();
+        }
+    }
+    public static function decouperChaineObjetsJson(string $chaine_json): array
+    {
+        // Utiliser '},{' comme séparateur pour découper la chaîne
+        $fragments = explode('},{', $chaine_json);
+        $elements_json = [];
+        $nombre_fragments = count($fragments);
+
+        // Reconstruire chaque fragment pour en faire une chaîne JSON complète et valide
+        foreach ($fragments as $index => $fragment) {
+
+            if (strlen($fragment) > 0 && substr($fragment, 0, 1) === '[')
+                $fragment = substr($fragment, 1);  // retire [ au début
+            $longueur = strlen($fragment);
+            if ($longueur > 0 && $fragment[$longueur - 1] === ']')
+                $fragment = substr($fragment, 0, -1);  // retire ] à la fin
+
+            // un seul fragment
+            if ($nombre_fragments == 1)
+                $elements_json[] = $fragment;
+            elseif ($index === 0) {
+                // Premier fragment: ajouter la '}' fermante
+                $elements_json[] = $fragment . '}';
+            } elseif ($index === $nombre_fragments - 1) {
+                // Dernier fragment: ajouter le '{' ouvrant
+                $elements_json[] = '{' .  $fragment;
+            } else {
+                // Fragments intermédiaires: ajouter '{' ouvrant et '}' fermante
+                $elements_json[] = '{' . $fragment . '}';
+            }
+        }
+
+        return $elements_json;
+    }
 }
 
 
@@ -929,64 +987,4 @@ class archiplusdataStore extends dataStore
     {
         return 'dataStore';
     }
-}
-
-
-function row_count(): string
-{
-    $sql = "SELECT ROW_COUNT() as row_count";
-    $return = DB::Prepare($sql, array(), DB::FETCH_TYPE_ALL, PDO::FETCH_ASSOC);
-    return $return[0]['row_count'];
-}
-
-function convert_utc_to_tz(string $utc_time, string $target_tz = 'Europe/Paris', string $format = 'Y-m-d H:i:s'): string
-{
-    try {
-        $date = new DateTime($utc_time, new DateTimeZone('UTC'));
-        $date->setTimezone(new DateTimeZone($target_tz));
-        return $date->format($format);
-    } catch (Exception $e) {
-        // Gérer les erreurs de format de date ou de fuseau horaire invalide
-        return "Erreur de conversion : " . $e->getMessage();
-    }
-}
-
-function decouperChaineObjetsJson(string $chaine_json): array
-{
-    // Utiliser '},{' comme séparateur pour découper la chaîne
-    $fragments = explode('},{', $chaine_json);
-    $elements_json = [];
-    $nombre_fragments = count($fragments);
-
-    // Reconstruire chaque fragment pour en faire une chaîne JSON complète et valide
-    foreach ($fragments as $index => $fragment) {
-
-        if (strlen($fragment) > 0 && substr($fragment, 0, 1) === '[')
-            $fragment = substr($fragment, 1);  // retire [ au début
-        $longueur = strlen($fragment);
-        if ($longueur > 0 && $fragment[$longueur - 1] === ']')
-            $fragment = substr($fragment, 0, -1);  // retire ] à la fin
-
-        // un seul fragment
-        if ($nombre_fragments == 1)
-            $elements_json[] = $fragment;
-        elseif ($index === 0) {
-            // Premier fragment: ajouter la '}' fermante
-            $elements_json[] = $fragment . '}';
-        } elseif ($index === $nombre_fragments - 1) {
-            // Dernier fragment: ajouter le '{' ouvrant
-            $elements_json[] = '{' .  $fragment;
-        } else {
-            // Fragments intermédiaires: ajouter '{' ouvrant et '}' fermante
-            $elements_json[] = '{' . $fragment . '}';
-        }
-    }
-
-    return $elements_json;
-}
-function getLocalDateTime(string $utcDate, string $timezone): string
-{
-    $date = new DateTime($utcDate, new DateTimeZone('UTC'));
-    $date->setTimezone(new DateTimeZone($timezone));
-    return $date->format('Y/m/d H:i:s');
 }
